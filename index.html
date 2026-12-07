@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ainote</title>
+<meta name="description" content="Chauncey 的计算机学习笔记：可以动手操作的互动复习页。">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study: a personal notebook shelf, quiet and exact
+   IDEA a spine-out shelf of notebooks; each note is a slab like the layer stack inside
+   PICTURE the shelf of note slabs, the first one live, the rest marked as coming
+   COLOUR white and black plus one mint field, same as the notes; at night black with mint ink
+   TYPE Space Grotesk 700 + Inter, system CJK fallback
+   LAYOUT mint band with name and line, then the shelf; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#ececec);--mute:light-dark(#585858,#a0a0a0);--line:light-dark(#e1e1e1,#2a2a2a);--soft:light-dark(#f5f5f4,#141414);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#0b0b0b);--fink:light-dark(#0b0b0b,#b8f5d0);--inv:light-dark(#0b0b0b,#ececec);--invk:light-dark(#fff,#0b0b0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,"PingFang SC","Noto Sans SC",sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+.band{padding:clamp(36px,6vw,80px) max(5vw,16px)}.wrap{max-width:1100px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--field);color:var(--fink)}
+.top h1{font-size:clamp(56px,10vw,104px)}
+.top p{font-size:18px;max-width:46ch;margin:16px 0 0}
+</style>
+<header class="band top"><div class="wrap">
+<h1>ainote</h1>
+<p>学过的东西，做成能动手操作的笔记。拨开关、单步执行、看数据怎么流动，比重读讲义记得牢。</p>
+</div></header>
+
+<style>
+.shelf{display:grid;gap:14px}
+.note{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:center;padding:20px 22px;border:1.5px solid var(--ink);border-radius:14px;color:var(--ink);text-decoration:none;background:var(--bg);transition:transform .15s}
+a.note:hover,a.note:focus-visible{background:var(--inv);color:var(--invk);transform:translateX(4px)}
+a.note:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.note h2{font-size:clamp(24px,3vw,32px)}
+.note p{margin:6px 0 0;max-width:62ch;opacity:.85}
+.note .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.note .tags span{font:600 13px/1.4 Inter,sans-serif;border:1.5px solid currentColor;border-radius:99px;padding:1px 9px}
+.note .go{font:700 28px "Space Grotesk",sans-serif}
+.note.soon{border-style:dashed;border-color:var(--line);color:var(--mute)}
+@media(max-width:600px){.note{grid-template-columns:minmax(0,1fr)}.note .go{display:none}}
+footer{padding:28px max(5vw,16px);border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+</style>
+<main class="band"><div class="wrap shelf">
+<a class="note" href="/systems">
+<div>
+<h2>计算机系统全景：从逻辑门到硬盘</h2>
+<p>晶体管、全加器、触发器、内存阵列、LC4 CPU 单步模拟、缓存与虚拟内存、fork / exec、线程竞态、一次 read() 穿过的每一层、TCP 握手。</p>
+<div class="tags"><span>CIT 591</span><span>CIT 593</span><span>CIT 595</span><span>13 个互动模型</span></div>
+</div>
+<span class="go" aria-hidden="true">→</span>
+</a>
+<div class="note soon">
+<div>
+<h2>下一篇</h2>
+<p>新的笔记会出现在这里。</p>
+</div>
+</div>
+</div></main>
+<footer><div class="wrap">ainote.fyi · Chauncey 的学习笔记</div></footer>
+</body>
+</html>

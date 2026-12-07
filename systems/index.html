@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计算机系统全景 · ainote</title>
+<meta name="description" content="从晶体管、逻辑门到 CPU、内存、虚拟内存、进程线程、文件 I/O 与网络的互动复习页（CIT 591 / 593 / 595）。">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study: one student's review atlas, exact and calm
+   IDEA a chip cross-section: the computer as stacked layers, each floor built from the one below
+   PICTURE the layer stack in the first screen; every section below is a working model of one layer
+   COLOUR white and black plus one mint field; at night black with mint ink
+   TYPE Space Grotesk 700 + Inter, JetBrains Mono for bits, system CJK fallback
+   LAYOUT title over a full-width layer stack; sections = text left, live model right; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#ececec);--mute:light-dark(#585858,#a0a0a0);--line:light-dark(#e1e1e1,#2a2a2a);--soft:light-dark(#f5f5f4,#141414);--mint:#b8f5d0;--mk:#0b0b0b;--field:light-dark(#b8f5d0,#0b0b0b);--fink:light-dark(#0b0b0b,#b8f5d0);--inv:light-dark(#0b0b0b,#ececec);--invk:light-dark(#fff,#0b0b0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,"PingFang SC","Noto Sans SC",sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:pretty}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:14px}h3{font-size:17px;margin:18px 0 8px}
+p{margin:0 0 12px;max-width:68ch}.mono,code,kbd{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+.band{padding:clamp(30px,4.5vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.sec{display:grid;gap:clamp(20px,3vw,40px)}@media(min-width:960px){.sec{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
+.panel{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px)}
+.tag{display:inline-block;font:600 13px/1.4 Inter,sans-serif;border:1.5px solid currentColor;border-radius:99px;padding:1px 9px;vertical-align:.35em;margin-left:6px;letter-spacing:0}
+.btn{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:10px;font:600 15px Inter,"PingFang SC",sans-serif;cursor:pointer}.btn:hover{background:var(--soft)}.btn.pri{background:var(--mint);color:var(--mk);border-color:var(--mk)}.btn.on{background:var(--inv);color:var(--invk)}.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.bit{width:44px;height:44px;border:1.5px solid var(--ink);border-radius:9px;background:var(--bg);color:var(--ink);font:600 17px "JetBrains Mono",monospace;cursor:pointer}.bit.on{background:var(--mint);color:var(--mk);border-color:var(--mk)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lbl{font-size:14px;color:var(--mute);min-width:4.5em}
+.note{font-size:14px;color:var(--mute)}.cur{background:var(--mint)!important;color:var(--mk)!important}.miss{background:var(--inv)!important;color:var(--invk)!important}
+ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}th{font-weight:600;color:var(--mute)}
+.alt{background:var(--soft)}.alt .panel{background:var(--bg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--field);color:var(--fink)}
+.hero p{font-size:17px;max-width:62ch}
+.stack{display:grid;gap:6px;margin-top:26px}
+.slab{--m:calc((12 - var(--i)) * 1.6%);margin-inline:var(--m);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto;gap:12px;align-items:center;min-height:42px;padding:6px 14px;border:1.5px solid var(--fink);border-radius:9px;background:light-dark(#fff,#141414);color:var(--ink);text-decoration:none;transition:transform .15s}
+.slab:hover,.slab:focus-visible{background:var(--inv);color:var(--invk);transform:translateX(4px)}
+.slab b{font:700 16px "Space Grotesk","PingFang SC",sans-serif}.slab span{font-size:14px;opacity:.8}.slab i{font:600 13px Inter,sans-serif;font-style:normal;border:1.5px solid currentColor;border-radius:99px;padding:0 8px;white-space:nowrap}
+.stackcap{display:flex;justify-content:space-between;font-size:14px;margin:8px 0 0}
+@media(max-width:640px){.slab{--m:calc((12 - var(--i)) * .7%);grid-template-columns:minmax(0,1fr) auto}.slab span{display:none}}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+.nav a{flex:none;font-size:14px;color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:8px;border:1px solid var(--line)}.nav a:hover{background:var(--mint);color:var(--mk)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+</style>
+<header class="band hero"><div class="wrap">
+<p style="margin:0 0 18px"><a href="/" style="color:inherit;font-weight:600;text-decoration:none">← ainote</a></p>
+<h1>从逻辑门到硬盘：<br>一台计算机是怎么一层层搭起来的</h1>
+<p>CIT 5910、5930、5950 的复习图谱。每一层都只用下一层提供的东西来搭建。点任意一层，跳到它的可操作模型：拨开关、单步执行、看数据怎么流动。</p>
+<nav class="stack" aria-label="抽象层级">
+<a class="slab" style="--i:0" href="#net"><b>网络与 Socket</b><span>TCP 握手、send/recv、多线程服务器</span><i>595</i></a>
+<a class="slab" style="--i:1" href="#io"><b>文件与 I/O</b><span>系统调用、页缓存、DMA、中断</span><i>595</i></a>
+<a class="slab" style="--i:2" href="#proc"><b>进程与线程</b><span>fork / exec / wait、信号、竞态、锁</span><i>595</i></a>
+<a class="slab" style="--i:3" href="#vm"><b>虚拟内存</b><span>页表、TLB、缺页、页面置换</span><i>595</i></a>
+<a class="slab" style="--i:4" href="#xpu"><b>CPU、GPU 与总线</b><span>带宽、PCIe、统一内存</span><i>延伸</i></a>
+<a class="slab" style="--i:5" href="#cache"><b>存储层级与缓存</b><span>局部性、tag / index / offset</span><i>593 · 595</i></a>
+<a class="slab" style="--i:6" href="#layout"><b>程序的内存布局</b><span>代码段、全局区、堆、栈</span><i>593 · 595</i></a>
+<a class="slab" style="--i:7" href="#translate"><b>高级语言 → 指令</b><span>Java 字节码、C、汇编、机器码</span><i>591 · 593</i></a>
+<a class="slab" style="--i:8" href="#lc4"><b>指令集与 CPU</b><span>LC4 取指、译码、执行、写回</span><i>593</i></a>
+<a class="slab" style="--i:9" href="#ram"><b>内存阵列</b><span>地址译码、字线、读写</span><i>593</i></a>
+<a class="slab" style="--i:10" href="#seq"><b>时序电路</b><span>时钟、锁存器、触发器、寄存器</span><i>593</i></a>
+<a class="slab" style="--i:11" href="#adder"><b>组合电路</b><span>全加器、补码、溢出</span><i>593</i></a>
+<a class="slab" style="--i:12" href="#gates"><b>晶体管与逻辑门</b><span>CMOS 开关、NAND 万能</span><i>593</i></a>
+</nav>
+<p class="stackcap"><span>↑ 越往上越抽象</span><span>从最底层开始往上读 ↓</span></p>
+</div></header>
+<nav class="nav" aria-label="章节">
+<a href="#gates">逻辑门</a><a href="#adder">加法器</a><a href="#seq">触发器</a><a href="#ram">内存阵列</a><a href="#lc4">LC4 CPU</a><a href="#translate">翻译</a><a href="#layout">内存布局</a><a href="#cache">缓存</a><a href="#xpu">xPU</a><a href="#vm">虚拟内存</a><a href="#proc">进程线程</a><a href="#io">I/O</a><a href="#net">网络</a><a href="#recap">总结</a>
+</nav>
+
+<style>
+.gates{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
+.gc{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+.gc svg{width:100%;height:56px;display:block}.gc .gh{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.gc .o{font:600 16px "JetBrains Mono",monospace;width:30px;height:30px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:7px}
+.gb{fill:var(--bg);stroke:var(--ink);stroke-width:2.5}.w0{stroke:var(--mute);stroke-width:2;stroke-dasharray:4 4}.w1{stroke:var(--ink);stroke-width:5}
+.tt td,.tt th{text-align:center;font-family:"JetBrains Mono",monospace}
+.cmos{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:8px}.cmos div{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px;background:var(--bg)}
+</style>
+<section class="band" id="gates"><div class="wrap sec">
+<div>
+<h2>晶体管与逻辑门<span class="tag">593</span></h2>
+<p>晶体管本质上是一个<b>电控开关</b>：栅极电压决定源极和漏极之间通不通。CMOS 工艺用两种互补的晶体管：</p>
+<ul class="pts">
+<li><b>NMOS</b>：栅极为 1 时导通，负责把输出拉到 GND（0）。</li>
+<li><b>PMOS</b>：栅极为 0 时导通，负责把输出拉到 Vdd（1）。</li>
+<li>两组总是一组通、一组断，所以静态时几乎不耗电。</li>
+</ul>
+<p>把开关串联得到"与"，并联得到"或"。<b>NAND 是万能门</b>：只用 NAND 就能拼出 NOT、AND、OR，进而拼出整台计算机。比如 NOT A = NAND(A, A)。</p>
+<p>拨动 A、B，看每个门的输入线、输出和真值表当前行一起变化。下面还能看到 CMOS NAND 里四个晶体管各自的状态。</p>
+</div>
+<div class="panel">
+<div class="row"><span class="lbl">输入</span><button class="bit" id="gA" aria-label="切换输入 A">0</button><span>A</span><button class="bit" id="gB" aria-label="切换输入 B">0</button><span>B</span></div>
+<div class="gates" id="gOut"></div>
+<div class="scroll"><table class="tt" id="gTT"></table></div>
+<h3>CMOS NAND：4 个晶体管</h3>
+<div class="cmos" id="gCmos"></div>
+<p class="note" id="gCmosT" style="margin-top:8px"></p>
+</div>
+</div></section>
+
+<style>
+.fas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.fa{border:1.5px solid var(--ink);border-radius:10px;padding:8px;background:var(--bg);font-size:13px;text-align:center;position:relative}
+.fa b{display:block;font:700 15px "Space Grotesk",sans-serif}.fa .s{font:600 22px "JetBrains Mono",monospace}
+.fa .c{font-family:"JetBrains Mono",monospace}.res{display:grid;gap:8px}.res div{border-left:4px solid var(--mint);padding:4px 10px;background:var(--bg);border-radius:0 8px 8px 0}
+.bitrow{display:grid;grid-template-columns:4.5em repeat(4,44px) auto;gap:8px;align-items:center;margin-bottom:8px}
+</style>
+<section class="band alt" id="adder"><div class="wrap sec">
+<div>
+<h2>组合电路：全加器与补码<span class="tag">593</span></h2>
+<p>组合电路的输出只取决于<b>当前输入</b>，没有记忆。一位全加器（Full Adder）有三个输入 a、b、进位 c<sub>in</sub>：</p>
+<ul class="pts">
+<li>和 S = a ⊕ b ⊕ c<sub>in</sub></li>
+<li>进位 C<sub>out</sub> = a·b + c<sub>in</sub>·(a ⊕ b)</li>
+<li>把 4 个全加器的进位串起来，就是<b>行波进位加法器</b>（ripple-carry）。进位要从最低位一路传到最高位，这条路径决定了加法器的延迟。</li>
+</ul>
+<p><b>补码</b>（2's complement）让同一个加法器既能算无符号数也能算有符号数：最高位的权重是 −8，所以 1111 = −1。求相反数是"取反再加 1"，减法就变成了 A + (−B)。</p>
+<p><b>进位 C</b> 表示无符号结果溢出；<b>溢出 V</b> 表示有符号结果溢出：两个同号数相加，结果却变号了。</p>
+</div>
+<div class="panel">
+<div class="bitrow"><span class="lbl">A</span><span id="adA" style="display:contents"></span><span class="mono" id="adAv"></span></div>
+<div class="bitrow"><span class="lbl">B</span><span id="adB" style="display:contents"></span><span class="mono" id="adBv"></span></div>
+<div class="fas" id="adFA"></div>
+<p class="note">← 进位从右边（最低位 FA0）向左传递</p>
+<div class="res" id="adRes"></div>
+<div class="row" style="margin-top:12px"><button class="btn" data-p="5,3">5 + 3</button><button class="btn" data-p="7,1">7 + 1（溢出）</button><button class="btn" data-p="15,1">−1 + 1</button><button class="btn" data-p="12,10">−4 + −6</button></div>
+</div>
+</div></section>
+
+<style>
+.wv{display:grid;grid-template-columns:8.5em repeat(18,minmax(0,1fr));row-gap:10px;align-items:end;margin:12px 0}
+.wv .n{font-size:13px;color:var(--mute);align-self:center}.wv .c{height:28px;position:relative;font:600 12px "JetBrains Mono",monospace;text-align:center}
+.wv .hi{border-top:3px solid var(--ink);background:color-mix(in srgb,var(--mint) 55%,transparent)}.wv .lo{border-bottom:3px solid var(--ink)}.wv .chg{border-left:3px solid var(--ink)}
+.wv .e::after{content:"↑";position:absolute;inset:0;display:grid;place-items:center;color:var(--mk)}
+.qs{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;margin-top:4px}.qs b{font-family:"JetBrains Mono",monospace}
+</style>
+<section class="band" id="seq"><div class="wrap sec">
+<div>
+<h2>时序电路：时钟、锁存器、触发器<span class="tag">593</span></h2>
+<p>组合电路没有记忆。把门的输出反馈回输入（比如两个交叉连接的 NAND 组成 SR 锁存器），电路就能<b>保持状态</b>，这是"记忆"的起点。</p>
+<ul class="pts">
+<li><b>D 锁存器</b>（latch）是<b>电平敏感</b>的：时钟为 1 时透明，Q 实时跟着 D 变。</li>
+<li><b>D 触发器</b>（flip-flop）是<b>边沿触发</b>的：只在时钟上升沿那一瞬间把 D 存进 Q，其余时间 D 怎么变都不影响 Q。它由两个锁存器（主从结构）串起来实现。</li>
+<li><b>寄存器</b> = n 个 D 触发器共用一个时钟，再加一个写使能（WE）多路选择器：WE=0 时把旧值送回自己，保持不变。</li>
+</ul>
+<p>CPU 的节拍就是时钟：每个上升沿，PC、寄存器、NZP 同时更新。两个沿之间留给组合电路"算完"，最长那条组合路径决定了最高主频。</p>
+<p>试试：先把 CLK 拨到 1，再来回切换 D。锁存器的 Q 会跟着变，触发器的 Q 不动。</p>
+</div>
+<div class="panel">
+<div class="row"><button class="btn pri" id="sqC">切换 CLK</button><button class="btn" id="sqD">切换 D</button><button class="btn" id="sqR">重置</button></div>
+<div class="scroll"><div class="wv" id="sqW"></div></div>
+<div class="qs" id="sqS"></div>
+</div>
+</div></section>
+
+<style>
+.ram{display:grid;gap:4px;margin-top:12px}
+.wl{display:grid;grid-template-columns:5.6em repeat(8,minmax(0,1fr)) 3.2em;gap:3px;align-items:center;padding:3px;border-radius:8px}
+.wl .a{font:600 13px "JetBrains Mono",monospace}.wl .b{height:30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font:600 14px "JetBrains Mono",monospace;background:var(--bg)}
+.wl .b.on{background:var(--mint);color:var(--mk);border-color:var(--mk)}.wl .h{font:600 13px "JetBrains Mono",monospace;text-align:right}
+.wl.sel{outline:2.5px solid var(--ink)}
+.out{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1.5px solid var(--ink);font-size:15px}
+</style>
+<section class="band alt" id="ram"><div class="wrap sec">
+<div>
+<h2>内存阵列：地址如何选中一行<span class="tag">593</span></h2>
+<p>内存是一个巨大的二维阵列：每一行（一个"字"）由若干存储单元组成，每个单元存一个比特。</p>
+<ul class="pts">
+<li><b>地址译码器</b>（decoder）把 n 位地址变成 2<sup>n</sup> 根字线中的一根，只有被选中的那一行连到数据线上。</li>
+<li><b>WE=0（读）</b>：被选中行的内容送到输出。<b>WE=1（写）</b>：输入数据在时钟沿写进被选中的行。</li>
+<li>这里是 3 位地址 × 8 位数据。LC4 是 16 位地址 × 16 位数据：2<sup>16</sup> = 65,536 行，每个地址存一个 16 位的字（word-addressable）。</li>
+</ul>
+<h3>LC4 的内存地图</h3>
+<div class="scroll"><table>
+<tr><th>地址范围</th><th>用途</th></tr>
+<tr><td class="mono">x0000–x1FFF</td><td>用户代码</td></tr>
+<tr><td class="mono">x2000–x7FFF</td><td>用户数据（全局变量、堆、栈）</td></tr>
+<tr><td class="mono">x8000–x9FFF</td><td>操作系统代码（TRAP 处理程序）</td></tr>
+<tr><td class="mono">xA000–xFFFF</td><td>操作系统数据；其中 xC000 起是显存，xFE00 起是设备寄存器</td></tr>
+</table></div>
+<p class="note" style="margin-top:8px">设备寄存器占用内存地址，读写它们就是在和键盘、显示器通信，这叫<b>内存映射 I/O</b>（memory-mapped I/O）。后面的 I/O 章节会再用到这个概念。</p>
+</div>
+<div class="panel">
+<div class="row"><span class="lbl">地址</span><span id="rmA" style="display:contents"></span><span class="mono" id="rmAv"></span></div>
+<div class="row" style="margin-top:8px"><span class="lbl">写使能</span><button class="btn" id="rmWE">WE = 0（读）</button></div>
+<div class="row" style="margin-top:8px"><span class="lbl">写入数据</span><span id="rmD" style="display:contents"></span></div>
+<div class="row" style="margin-top:10px"><button class="btn pri" id="rmGo">执行一个时钟周期</button></div>
+<div class="ram" id="rmM"></div>
+<div class="out" id="rmO"></div>
+</div>
+</div></section>
+
+<style>
+.lc{display:grid;gap:14px}@media(min-width:720px){.lc{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.prog{font:500 13px/1.5 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow-x:auto}
+.prog div{display:grid;grid-template-columns:3.6em 4.4em 3.4em minmax(9em,1fr);gap:6px;padding:3px 8px;white-space:nowrap}
+.prog .cm{color:var(--mute);font-family:Inter,"PingFang SC",sans-serif;white-space:normal;grid-column:2/-1;font-size:12.5px;margin-top:-2px}
+.regs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.regs div{display:flex;justify-content:space-between;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font:500 13px "JetBrains Mono",monospace}
+.ir{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.ir div{border:1.5px solid var(--ink);border-radius:7px;padding:2px 6px;text-align:center;background:var(--bg)}.ir b{display:block;font:600 15px "JetBrains Mono",monospace;letter-spacing:.06em}.ir small{font-size:11.5px;color:var(--mute)}
+.dp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px;font-size:13px}.dp div{border:1.5px solid var(--ink);border-radius:8px;padding:6px 10px;background:var(--bg);font-weight:600}.dp span{color:var(--mute)}
+.ph{margin:0;padding-left:1.2em;font-size:14px}.ph li{margin:3px 0}
+.nzp{display:flex;gap:6px}.nzp div{width:36px;height:36px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:8px;font:600 15px "JetBrains Mono",monospace;background:var(--bg)}
+</style>
+<section class="band" id="lc4"><div class="wrap">
+<div class="sec" style="margin-bottom:20px">
+<div>
+<h2>指令集与 CPU：LC4 单步执行<span class="tag">593</span></h2>
+<p>CPU 就是前面几层拼出来的：寄存器堆和 PC 是触发器，ALU 是加法器加多路选择器，内存是阵列，控制单元是一个根据 opcode 产生控制信号的组合电路。每条指令走完同一套流程：</p>
+<ul class="pts">
+<li><b>取指 Fetch</b>：用 PC 读指令存储器，得到 16 位指令放进 IR，PC ← PC+1。</li>
+<li><b>译码 Decode</b>：高 4 位是 opcode，剩下的位按指令格式切成 Rd、Rs、Rt、立即数等字段。</li>
+<li><b>执行 Execute</b>：ALU 计算结果、内存地址或跳转目标。</li>
+<li><b>访存 / 写回</b>：LDR/STR 访问数据内存，结果写回寄存器，并按结果正负设置 NZP。</li>
+</ul>
+</div>
+<div>
+<p>右下这段程序对数组 a = {5, 7, −2} 求和，结果存到数组后面一格。等价的 Java 写法：</p>
+<pre class="panel mono" style="margin:0 0 12px;font-size:14px;overflow-x:auto">int sum = 0;
+for (int i = 0; i &lt; 3; i++) sum += a[i];</pre>
+<p>注意三个细节：数组地址要用 CONST + HICONST 拼成 16 位；BRp 的偏移量是相对 <b>PC+1</b> 计算的；循环条件不需要单独比较，因为 <code>ADD R1, R1, #-1</code> 已经顺便设置了 NZP。</p>
+</div>
+</div>
+<div class="panel">
+<div class="row" style="margin-bottom:12px"><button class="btn pri" id="lcS">单步执行</button><button class="btn" id="lcRun">连续运行</button><button class="btn" id="lcR">重置</button><span class="note" id="lcCy"></span></div>
+<div class="dp" id="lcDP"></div>
+<div class="lc">
+<div>
+<h3 style="margin-top:0">程序（高亮 = 下一条要执行的指令）</h3>
+<div class="prog" id="lcP"></div>
+<h3>刚执行的指令：IR 的各个字段</h3>
+<div class="ir" id="lcIR"></div>
+<ol class="ph" id="lcPh"></ol>
+</div>
+<div>
+<h3 style="margin-top:0">寄存器堆</h3>
+<div class="regs" id="lcRg"></div>
+<h3>PC 与 NZP</h3>
+<div class="row"><span class="mono" id="lcPC" style="font-size:18px;font-weight:600"></span><div class="nzp" id="lcN"></div></div>
+<h3>数据内存</h3>
+<div class="regs" id="lcM" style="grid-template-columns:1fr"></div>
+</div>
+</div>
+</div>
+</div></section>
+
+<style>
+.tr{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.tc{border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}.tc h3{margin:0;padding:8px 10px;border-bottom:1px solid var(--line);font-size:15px}
+.tc div{padding:4px 10px;font:500 13px/1.5 "JetBrains Mono",monospace;cursor:pointer;white-space:nowrap;overflow-x:auto}.tc div small{color:var(--mute);font-family:Inter,"PingFang SC",sans-serif;margin-left:6px}
+.leg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.leg button{min-height:40px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin:6px 0 12px}.flow b{border:1.5px solid var(--ink);border-radius:8px;padding:4px 9px;font-weight:600;background:var(--bg)}.flow span{color:var(--mute)}
+</style>
+<section class="band alt" id="translate"><div class="wrap sec">
+<div>
+<h2>高级语言如何落到指令<span class="tag">591 · 593</span></h2>
+<p>同一行 <code>sum += a[i];</code>，在不同层次长得完全不一样，但做的事情相同：算出 a[i] 的地址，读内存，相加，写回 sum。</p>
+<h3>Java 的路线（591）</h3>
+<div class="flow"><b>.java</b><span>→ javac →</span><b>.class 字节码</b><span>→</span><b>JVM 解释执行 / JIT 编译</b><span>→</span><b>机器指令</b></div>
+<p>字节码面向一台虚拟的<b>栈式机器</b>：操作数先压栈，指令再从栈顶取。所以同一个 .class 文件能在任何装了 JVM 的机器上运行。</p>
+<h3>C 的路线（593）</h3>
+<div class="flow"><b>.c</b><span>→ 预处理 / 编译 →</span><b>.asm 汇编</b><span>→ 汇编器 →</span><b>.obj 目标文件</b><span>→ 链接 / 装入 →</span><b>内存中的指令</b></div>
+<p>C 直接编译成目标机器（这里是 LC4）的指令。局部变量放在栈帧里，用帧指针 R5 加偏移访问：按 LC4 调用约定，局部变量在 FP−1、FP−2…，参数从 FP+3 开始。</p>
+<p class="note">点下面任意一行或一个分组，四列中对应的部分会一起高亮。</p>
+</div>
+<div class="panel">
+<div class="leg" id="trL"></div>
+<div class="tr" id="trG"></div>
+</div>
+</div></section>
+
+<style>
+.mem{display:flex;flex-direction:column;gap:4px;border:1.5px solid var(--ink);border-radius:12px;padding:8px;background:var(--bg);min-height:460px}
+.mem .seg{border-radius:7px;padding:6px 10px;font-size:14px;display:flex;justify-content:space-between;gap:8px}.mem .seg small{font-family:"JetBrains Mono",monospace;color:inherit;opacity:.75;white-space:nowrap}
+.mem .fr{background:var(--mint);color:var(--mk);border:1px solid var(--mk)}.mem .hp{background:var(--inv);color:var(--invk)}.mem .hp.free{background:transparent;color:var(--ink);border:1.5px dashed var(--mute)}
+.mem .gap{flex:1;display:grid;place-items:center;color:var(--mute);font-size:13px;border:1px dashed var(--line);border-radius:7px;min-height:60px;text-align:center;padding:4px}
+.mem .st{background:var(--soft);border:1px solid var(--line)}
+.lay{display:grid;gap:14px}@media(min-width:620px){.lay{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+</style>
+<section class="band" id="layout"><div class="wrap sec">
+<div>
+<h2>程序的内存布局：栈与堆<span class="tag">593 · 595</span></h2>
+<p>一个运行中的程序，地址空间从低到高大致分成几块：</p>
+<ul class="pts">
+<li><b>代码段 .text</b>：机器指令，只读。</li>
+<li><b>全局区 .data / .bss</b>：全局变量和 static 变量，程序整个运行期间都在。</li>
+<li><b>堆 heap</b>：<code>malloc</code> / <code>new</code> 分配的内存，向高地址增长，要程序员 <code>free</code>（Java 靠垃圾回收）。</li>
+<li><b>栈 stack</b>：每次函数调用压入一个<b>栈帧</b>，里面有返回地址、调用者的帧指针、局部变量；函数返回时整帧弹出。栈向低地址增长。</li>
+</ul>
+<p>常见 bug 都能在这张图上找到位置：递归太深导致<b>栈溢出</b>；忘了 free 导致<b>内存泄漏</b>；free 掉中间的块会留下空洞，也就是<b>碎片</b>；返回指向局部变量的指针，会指向已经被弹出的栈帧（悬垂指针）。valgrind 查的正是这几类问题。</p>
+</div>
+<div class="panel lay">
+<div class="mem" id="lyM"></div>
+<div>
+<div class="row"><button class="btn pri" id="lyCall">调用函数</button><button class="btn" id="lyRet">函数返回</button></div>
+<div class="row" style="margin-top:8px"><button class="btn" id="lyM16">malloc(16)</button><button class="btn" id="lyM48">malloc(48)</button><button class="btn" id="lyFree">free 最早的块</button></div>
+<div class="row" style="margin-top:8px"><button class="btn" id="lyR">重置</button></div>
+<div class="out" id="lyO"></div>
+<p class="note" style="margin-top:10px">地址为示意值：栈从 0x7FFFF000 往下长，堆从 0x00602000 往上长，中间是还没用到的空间。</p>
+</div>
+</div>
+</div></section>
+
+<style>
+.lat{display:grid;gap:5px;margin:10px 0}.lat div{display:grid;grid-template-columns:8.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:14px}
+.lat i{display:block;height:18px;background:var(--mint);border:1px solid var(--mk);border-radius:4px}.lat b{font-family:"JetBrains Mono",monospace;font-weight:600;text-align:right;white-space:nowrap;font-size:13px}
+.abits{display:flex;gap:3px;margin:8px 0;flex-wrap:wrap}.abits span{width:34px;height:36px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:6px;font:600 15px "JetBrains Mono",monospace;background:var(--bg)}
+.abits .t{background:var(--inv);color:var(--invk)}.abits .x{background:var(--mint);color:var(--mk)}
+.log{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.log span{font:600 12px "JetBrains Mono",monospace;padding:3px 6px;border-radius:5px;border:1px solid var(--line)}
+.stat{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;margin-top:8px}.stat b{font-family:"JetBrains Mono",monospace}
+select{min-height:44px;font:16px Inter,"PingFang SC",sans-serif;border:1.5px solid var(--ink);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
+input[type=text]{min-height:44px;font:16px "JetBrains Mono",monospace;border:1.5px solid var(--ink);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);width:7.5em}
+</style>
+<section class="band alt" id="cache"><div class="wrap">
+<div class="sec">
+<div>
+<h2>存储层级与缓存<span class="tag">593 · 595</span></h2>
+<p>越快的存储越小、越贵。缓存之所以有效，靠的是<b>局部性</b>：</p>
+<ul class="pts">
+<li><b>时间局部性</b>：刚用过的数据很可能马上再用（循环变量）。</li>
+<li><b>空间局部性</b>：用了一个地址，邻近地址也很可能用到（顺序遍历数组）。所以缓存按<b>块</b>（block / cache line）整块搬运。</li>
+</ul>
+<p>地址被切成三段：<b>offset</b> 选块内第几个字节，<b>index</b> 选缓存的哪一组，<b>tag</b> 用来核对这一组里存的是不是你要的那块。</p>
+<p>三种缺失（3C）：第一次访问必然缺失（<b>冷缺失</b> compulsory）；数据比缓存大（<b>容量缺失</b> capacity）；两个地址抢同一组（<b>冲突缺失</b> conflict），提高相联度可以缓解。</p>
+</div>
+<div class="panel">
+<div class="row" style="justify-content:space-between"><h3 style="margin:0">访问延迟（典型量级）</h3><button class="btn" id="laT">换算成人类时间</button></div>
+<div class="lat" id="laL"></div>
+<p class="note" id="laN">条形长度按对数刻度。数值是常见量级，具体机器会不同。</p>
+</div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3 style="margin-top:0">缓存模拟器：16 字节容量，4 字节一块，8 位地址</h3>
+<div class="row"><select id="caMode" aria-label="映射方式"><option value="1">直接映射（4 组 × 1 路）</option><option value="2">2 路组相联（2 组 × 2 路，LRU）</option></select>
+<select id="caPat" aria-label="访问模式"><option value="seq">顺序扫描 0–15</option><option value="loop">小数组扫两遍（容量够）</option><option value="conf">冲突：0, 16 交替</option><option value="stride">大数组步长 4 扫两遍</option></select></div>
+<div class="row" style="margin-top:8px"><button class="btn pri" id="caS">单步</button><button class="btn" id="caAll">跑完</button><button class="btn" id="caR">重置</button><input type="text" id="caIn" value="20" aria-label="自定义地址 0-255"><button class="btn" id="caGo">访问这个地址</button></div>
+<div class="lc" style="margin-top:12px">
+<div><div id="caBits"></div><div class="scroll"><table id="caT"></table></div></div>
+<div><div class="stat" id="caSt"></div><p id="caMsg" style="margin-top:8px"></p><div class="log" id="caLog"></div></div>
+</div>
+</div>
+</div></section>
+
+<style>
+.chips{display:grid;gap:12px}@media(min-width:620px){.chips{grid-template-columns:minmax(0,1fr) auto minmax(0,1.3fr)}}
+.chip{border:2px solid var(--ink);border-radius:12px;padding:10px;background:var(--bg)}.chip h3{margin:0 0 8px}
+.cores{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.cores i{height:38px;border-radius:6px;background:var(--mint);border:1px solid var(--mk)}
+.sms{display:grid;grid-template-columns:repeat(16,1fr);gap:2px}.sms i{aspect-ratio:1;border-radius:2px;background:var(--inv)}
+.bar{margin-top:8px;border-radius:6px;padding:4px 8px;font-size:13px;text-align:center;border:1px solid var(--line);background:var(--soft)}
+.link{display:grid;place-items:center;font-weight:600;font-size:14px;text-align:center}.link span{display:block;border-top:4px double var(--ink);padding-top:4px;min-width:90px}
+.bw div{display:grid;grid-template-columns:11em minmax(0,1fr) 5.5em 6em;gap:8px;align-items:center;font-size:14px;margin:4px 0}.bw i{display:block;height:16px;background:var(--mint);border:1px solid var(--mk);border-radius:4px}.bw b{font:600 13px "JetBrains Mono",monospace;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;accent-color:#0b0b0b;min-height:44px}
+@media(max-width:600px){.bw div{grid-template-columns:minmax(0,1fr) 4.5em 5.5em}.bw i{display:none}}
+</style>
+<section class="band" id="xpu"><div class="wrap">
+<div class="sec">
+<div>
+<h2>CPU、GPU 与总线：数据怎么在部件之间走<span class="tag">延伸</span></h2>
+<p>课上的 LC4 只有一个 CPU 和一块内存。真实机器里，部件之间靠<b>总线</b>连接，每条路的带宽差了好几个数量级。</p>
+<ul class="pts">
+<li><b>CPU</b> 核心少而强：大缓存、分支预测、乱序执行，目标是让<b>单个线程的延迟</b>最低。</li>
+<li><b>GPU</b> 核心多而简单：成千上万个 ALU，同一条指令同时作用于很多数据（SIMT，一组 32 个线程叫一个 warp），目标是<b>吞吐量</b>最高。</li>
+<li>独立显卡有自己的显存，CPU 和 GPU 之间的数据要通过 <b>PCIe</b> 传输，由 <b>DMA</b> 引擎直接在内存和显存之间搬运，不占用 CPU。</li>
+<li>Apple Silicon 是<b>统一内存</b>：CPU 和 GPU 共用同一块内存，省掉了 PCIe 这一跳。</li>
+</ul>
+</div>
+<div class="panel">
+<div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0" id="xpT">独立显卡 PC</h3><button class="btn" id="xpU">切换：统一内存</button></div>
+<div class="chips" id="xpC"></div>
+</div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3 style="margin-top:0">搬 <span id="bwV" class="mono"></span> 数据，每条路要多久</h3>
+<input type="range" id="bwS" min="0" max="5" step="0.01" value="3" aria-label="数据量（对数刻度）">
+<div class="bw" id="bwL"></div>
+<p class="note">带宽为典型峰值的约数（GB/s），实际吞吐通常更低。条形按对数刻度。</p>
+</div>
+</div></section>
+
+<style>
+.vmg{display:grid;gap:14px}@media(min-width:760px){.vmg{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}}
+.pt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.pt div{font:500 12.5px "JetBrains Mono",monospace;padding:3px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);white-space:nowrap}
+.pt .inv{color:var(--mute)}.frm div{font:500 13px "JetBrains Mono",monospace;padding:8px;border:1.5px solid var(--ink);border-radius:7px;background:var(--bg);margin-bottom:4px}
+.vst{margin:0;padding-left:1.2em;font-size:14px}.vst li{margin:3px 0}
+</style>
+<section class="band alt" id="vm"><div class="wrap">
+<div class="sec">
+<div>
+<h2>虚拟内存：每个进程都以为自己独占内存<span class="tag">595</span></h2>
+<p>程序里用的都是<b>虚拟地址</b>。每次访存，硬件（MMU）都要把它翻译成<b>物理地址</b>：</p>
+<ul class="pts">
+<li>虚拟地址 = <b>虚拟页号 VPN</b> + <b>页内偏移</b>。偏移不变，只翻译页号。</li>
+<li><b>页表</b>记录每个虚拟页在哪个物理页框（PFN），或者不在内存（valid=0）。页表本身也在内存里，查一次要多一次内存访问。</li>
+<li><b>TLB</b> 是页表的缓存，命中时翻译几乎不花时间。</li>
+<li>valid=0 就触发<b>缺页异常</b>（page fault）：陷入内核，找一个空闲页框（没有就按 LRU 等策略踢掉一页），从磁盘读入这一页，更新页表，再重新执行那条指令。</li>
+</ul>
+<p>好处：进程之间相互隔离；内存不够时可以用磁盘顶上；fork 时父子进程可以先共享物理页，写的时候再复制（写时复制，COW）。</p>
+</div>
+<div class="panel">
+<p style="margin-bottom:8px">模型：8 位虚拟地址（高 4 位 VPN，低 4 位偏移），16 个虚拟页、4 个物理页框、2 项 TLB，全部按 LRU 替换。</p>
+<div class="row"><button class="btn pri" id="vmS">访问下一个地址</button><button class="btn" id="vmR">重置</button><input type="text" id="vmIn" value="0x3A" aria-label="虚拟地址"><button class="btn" id="vmGo">访问</button></div>
+<div id="vmBits" style="margin-top:8px"></div>
+<p class="note" id="vmSeq"></p>
+<ol class="vst" id="vmSt"></ol>
+<div class="stat" id="vmStat"></div>
+</div>
+</div>
+<div class="panel vmg" style="margin-top:20px">
+<div><h3 style="margin-top:0">TLB</h3><div class="frm" id="vmTLB"></div></div>
+<div><h3 style="margin-top:0">页表（VPN → PFN）</h3><div class="pt" id="vmPT"></div></div>
+<div><h3 style="margin-top:0">物理页框</h3><div class="frm" id="vmF"></div></div>
+</div>
+</div></section>
+
+<style>
+.tl{border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.tl .hd,.tl .st{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.tl .hd div{padding:8px;font-weight:600;font-size:14px;border-bottom:1.5px solid var(--ink);border-left:1px solid var(--line)}
+.tl .st div{padding:6px 8px;font-size:13.5px;border-left:1px solid var(--line);min-height:12px}.tl .st div:not(:empty){font-family:"JetBrains Mono","PingFang SC",monospace;font-size:12.5px}
+.tl .st.fut{opacity:.3}.tl .st.now div:not(:empty){background:var(--mint);color:var(--mk)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.expl{margin-top:10px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--ink);background:var(--bg);font-size:15px}
+.th{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:10px}
+.tcard{border:1.5px solid var(--ink);border-radius:10px;padding:10px;background:var(--bg)}.tcard ol{margin:6px 0;padding-left:1.4em;font:500 13px/1.7 "JetBrains Mono",monospace}
+.big{font:700 clamp(36px,6vw,54px)/1 "Space Grotesk",sans-serif;text-align:center}
+</style>
+<section class="band" id="proc"><div class="wrap">
+<div class="sec">
+<div>
+<h2>进程：fork、exec、wait 与信号<span class="tag">595</span></h2>
+<p>进程 = 正在运行的程序 + 它的地址空间、寄存器、打开的文件。penn-shredder 和 penn-sh 就是围绕这几个系统调用写的：</p>
+<ul class="pts">
+<li><code>fork()</code> 复制出一个几乎一样的子进程。它调用一次、返回两次：子进程得到 0，父进程得到子进程的 pid。</li>
+<li><code>execve()</code> 把当前进程的代码和数据换成另一个程序，成功就不再返回。</li>
+<li><code>waitpid()</code> 让父进程等子进程结束并回收它。不回收的话，子进程会一直是<b>僵尸进程</b>（zombie）。</li>
+<li><b>信号</b>是内核发给进程的异步通知：Ctrl-C 产生 SIGINT，alarm 到期产生 SIGALRM，子进程结束时父进程收到 SIGCHLD。</li>
+<li><code>pipe()</code> + <code>dup2()</code> 把一个进程的标准输出接到另一个进程的标准输入。</li>
+</ul>
+</div>
+<div class="panel" id="prT"></div>
+</div>
+<div class="sec" style="margin-top:36px">
+<div>
+<h2>线程：共享内存带来的竞态<span class="tag">595</span></h2>
+<p>同一进程的线程共享堆和全局变量，但各有自己的栈和寄存器。<code>counter++</code> 看起来是一步，在 CPU 上其实是三步：<b>读到寄存器 → 加 1 → 写回内存</b>。两个线程的这三步交错执行，就可能<b>丢失一次更新</b>。</p>
+<ul class="pts">
+<li><b>互斥锁</b>（mutex）保证同一时刻只有一个线程在临界区里。拿不到锁的线程会阻塞。</li>
+<li><b>条件变量</b>：在锁的保护下等待某个条件成立，比如生产者-消费者队列不为空。</li>
+<li><b>死锁</b>的四个条件：互斥、持有并等待、不可抢占、循环等待。按固定顺序加锁可以避免循环等待。</li>
+<li>锁本身由硬件的原子指令实现，比如 CAS（compare-and-swap），保证"读-比较-写"不可分割。</li>
+</ul>
+<p>先点"演示竞态"，看 counter 最后为什么是 1；再打开互斥锁，用同样的顺序操作一次。</p>
+</div>
+<div class="panel">
+<div class="row"><button class="btn pri" id="thDemo">演示竞态</button><button class="btn" id="thMx">互斥锁：关</button><button class="btn" id="thR">重置</button></div>
+<div class="row" style="margin-top:8px"><button class="btn" id="th0">线程 1 走一步</button><button class="btn" id="th1">线程 2 走一步</button></div>
+<div class="th" id="thC"></div>
+<div class="expl" id="thO"></div>
+</div>
+</div>
+</div></section>
+
+<style>
+.lay2{display:grid;gap:4px}.lay2 div{padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:14px;display:flex;justify-content:space-between;gap:8px}.lay2 div small{color:var(--mute);white-space:nowrap}
+.lay2 .k{border-left:4px solid var(--ink)}
+.fdt{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:10px}.fdt div{border:1.5px solid var(--ink);border-radius:9px;padding:8px;font-size:13.5px;background:var(--bg)}.fdt b{display:block;margin-bottom:4px}
+</style>
+<section class="band alt" id="io"><div class="wrap">
+<div class="sec">
+<div>
+<h2>文件与 I/O：一次 read() 经过哪些层<span class="tag">595</span></h2>
+<p>从程序调用 <code>read()</code> 到数据回到缓冲区，要穿过用户态、内核、设备三个世界：</p>
+<ul class="pts">
+<li><b>系统调用</b>：用一条特殊指令陷入内核，切换到特权模式。LC4 的 TRAP 就是同一个思路：跳到 x8000 起的 OS 代码，R7 保存返回地址。</li>
+<li><b>页缓存</b>：内核把最近读过的文件页留在内存里。命中时根本不用碰磁盘。</li>
+<li><b>DMA</b>：设备控制器直接把数据写进内存，CPU 只负责发起请求和处理完成中断。</li>
+<li><b>中断</b>：设备完成后通知 CPU。等待期间，调度器让 CPU 去运行别的进程，而不是轮询空等。</li>
+</ul>
+<h3>文件描述符背后的三张表</h3>
+<div class="fdt">
+<div><b>进程的 fd 表</b>每个进程一张：0 标准输入、1 标准输出、2 标准错误、3 起是你 open 的文件。dup2 改的就是这里。</div>
+<div><b>打开文件表</b>系统级：记录当前读写偏移和打开模式。fork 后父子进程共享同一项，所以偏移也共享。</div>
+<div><b>inode</b>文件本体的元数据：大小、权限、数据块指针（直接块 + 间接块）。文件名存在目录里，不在 inode 里。</div>
+</div>
+</div>
+<div class="panel">
+<div class="tabs" id="ioM"></div>
+<div class="lc" style="grid-template-columns:minmax(0,1fr)">
+<div class="lay2" id="ioL"></div>
+</div>
+<div class="row" style="margin-top:10px"><button class="btn" id="ioP">上一步</button><button class="btn pri" id="ioN">下一步</button><button class="btn" id="ioR">重置</button><span class="note" id="ioC"></span></div>
+<div class="expl" id="ioE"></div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="net"><div class="wrap sec">
+<div>
+<h2>网络：socket 与 TCP<span class="tag">595</span></h2>
+<p>对程序来说，socket 也是一个文件描述符，读写用的是同一套 read/write 语义。Project 3 的套路：</p>
+<ul class="pts">
+<li><b>服务器</b>：<code>socket → bind</code>（绑定端口）<code>→ listen → accept</code>。accept 会阻塞，直到有客户端连上，然后返回一个<b>新的 fd</b>，专门用于和这个客户端通信。</li>
+<li><b>客户端</b>：<code>socket → connect</code>。connect 触发 TCP <b>三次握手</b>：SYN、SYN-ACK、ACK。</li>
+<li><b>TCP 是字节流</b>，没有消息边界：一次 send 的内容可能要分好几次 recv 才能收完，所以协议里要自己约定长度或分隔符。</li>
+<li><b>多线程服务器</b>：主线程只负责循环 accept，每接到一个连接就创建一个线程去处理，这样一个慢客户端不会挡住其他客户端。</li>
+</ul>
+</div>
+<div class="panel" id="nwT"></div>
+</div></section>
+
+<style>
+.recap{background:var(--field);color:var(--fink)}
+.rc{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:18px}
+.rc div{border:1.5px solid var(--fink);border-radius:12px;padding:14px;background:light-dark(#fff,#141414);color:var(--ink)}.rc h3{margin:0 0 8px}.rc a{color:inherit}
+</style>
+<section class="band recap" id="recap"><div class="wrap">
+<h2>一条主线串起三门课</h2>
+<p style="max-width:70ch">晶体管拼成门，门拼成加法器和触发器，再拼成内存和 CPU；CPU 执行编译器生成的指令；操作系统在硬件之上提供进程、虚拟内存和文件这几个抽象，让程序以为自己独占一台简单的机器。</p>
+<div class="rc">
+<div><h3>591 · 软件开发</h3>用 Java 写程序：类、对象、方法调用。本页只覆盖它和下层的接口：javac 生成字节码，JVM 再把字节码变成机器指令，对象存在堆上。<br><a href="#translate">→ 高级语言到指令</a></div>
+<div><h3>593 · 计算机系统入门</h3>从下往上把机器造出来：晶体管、逻辑门、加法器、触发器、内存、LC4 指令集，再到汇编和 C 的指针、栈帧。<br><a href="#gates">→ 从逻辑门开始</a></div>
+<div><h3>595 · 系统编程</h3>站在操作系统的位置管理机器：进程、信号、线程同步、虚拟内存、缓存、文件 I/O 和网络 socket。<br><a href="#vm">→ 从虚拟内存开始</a></div>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const bin=(v,n)=>((v>>>0)&((1<<n)-1)).toString(2).padStart(n,'0');
+const hx=(v,w=4)=>'x'+((v&0xFFFF)>>>0).toString(16).toUpperCase().padStart(w,'0');
+const s16=v=>(v<<16)>>16;
+
+/* ---------- gates ---------- */
+{
+let A=0,B=0;
+const G=[['NOT','NOT A',(a,b)=>1-a],['AND','A · B',(a,b)=>a&b],['OR','A + B',(a,b)=>a|b],['NAND','¬(A · B)',(a,b)=>1-(a&b)],['NOR','¬(A + B)',(a,b)=>1-(a|b)],['XOR','A ⊕ B',(a,b)=>a^b]];
+const w=v=>v?'class="w1"':'class="w0"';
+const sym=(t,a,b,o)=>{
+let s='<svg viewBox="0 0 120 60" aria-hidden="true">';
+s+=t==='NOT'?`<line x1="0" y1="30" x2="36" y2="30" ${w(a)}/>`:`<line x1="0" y1="20" x2="38" y2="20" ${w(a)}/><line x1="0" y1="40" x2="38" y2="40" ${w(b)}/>`;
+let body,end;
+if(t==='AND'||t==='NAND'){body='M30 10H55A20 20 0 0 1 55 50H30Z';end=75}
+else if(t==='NOT'){body='M35 12L68 30L35 48Z';end=68}
+else{body='M28 10Q52 10 76 30Q52 50 28 50Q38 30 28 10Z';end=76}
+if(t==='XOR')s+='<path d="M21 10Q31 30 21 50" class="gb" fill="none"/>';
+s+=`<path d="${body}" class="gb"/>`;
+let x=end;
+if(t==='NAND'||t==='NOR'||t==='NOT'){s+=`<circle cx="${end+4}" cy="30" r="4" class="gb"/>`;x=end+8}
+return s+`<line x1="${x}" y1="30" x2="120" y2="30" ${w(o)}/></svg>`};
+const draw=()=>{
+$('gA').textContent=A;$('gB').textContent=B;$('gA').classList.toggle('on',!!A);$('gB').classList.toggle('on',!!B);
+$('gOut').innerHTML=G.map(([n,e,f])=>{const o=f(A,B);return `<div class="gc"><div class="gh"><b>${n}</b><span class="o${o?' cur':''}">${o}</span></div>${sym(n,A,B,o)}<div class="note">${e}</div></div>`}).join('');
+let t='<tr><th>A</th><th>B</th>'+G.map(g=>`<th>${g[0]}</th>`).join('')+'</tr>';
+for(const [a,b] of [[0,0],[0,1],[1,0],[1,1]])t+=`<tr class="${a===A&&b===B?'cur':''}"><td>${a}</td><td>${b}</td>`+G.map(g=>`<td>${g[2](a,b)}</td>`).join('')+'</tr>';
+$('gTT').innerHTML=t;
+const on=v=>v?'<b>导通</b>':'断开';
+$('gCmos').innerHTML=`<div>PMOS·A（并联接 Vdd）<br>${on(!A)}</div><div>PMOS·B（并联接 Vdd）<br>${on(!B)}</div><div>NMOS·A（串联接 GND）<br>${on(A)}</div><div>NMOS·B（串联接 GND）<br>${on(B)}</div>`;
+$('gCmosT').textContent=(A&&B)?'两个 NMOS 都导通，串联的通路接到 GND，PMOS 全断开，所以输出 = 0。':'至少一个 PMOS 导通，输出被拉到 Vdd；串联的 NMOS 至少断开一个，到 GND 的路不通，所以输出 = 1。';
+};
+$('gA').onclick=()=>{A^=1;draw()};$('gB').onclick=()=>{B^=1;draw()};
+draw();
+}
+
+/* ---------- adder ---------- */
+{
+let a=[1,0,1,0],b=[1,1,0,0];
+const val=x=>x.reduce((s,v,i)=>s+(v<<i),0);
+const sg=v=>v&8?v-16:v;
+const bits=(id,arr)=>{$(id).innerHTML=[3,2,1,0].map(i=>`<button class="bit${arr[i]?' on':''}" data-i="${i}" aria-label="第 ${i} 位">${arr[i]}</button>`).join('');
+$(id).querySelectorAll('button').forEach(btn=>btn.onclick=()=>{arr[+btn.dataset.i]^=1;draw()})};
+const draw=()=>{
+bits('adA',a);bits('adB',b);
+const ua=val(a),ub=val(b);
+$('adAv').textContent=`${bin(ua,4)} = ${ua}（有符号 ${sg(ua)}）`;$('adBv').textContent=`${bin(ub,4)} = ${ub}（有符号 ${sg(ub)}）`;
+let c=0;const fa=[];
+for(let i=0;i<4;i++){const s=a[i]^b[i]^c,co=(a[i]&b[i])|(c&(a[i]^b[i]));fa[i]={cin:c,s,co};c=co}
+$('adFA').innerHTML=[3,2,1,0].map(i=>`<div class="fa"><b>FA${i}</b><span class="c">a=${a[i]} b=${b[i]} c<sub>in</sub>=${fa[i].cin}</span><div class="s${fa[i].s?' cur':''}" style="border-radius:6px">${fa[i].s}</div><span class="c">c<sub>out</sub>=${fa[i].co}</span></div>`).join('');
+const sum=ua+ub,r=sum&15,C=sum>>4,V=(a[3]===b[3])&&(((r>>3)&1)!==a[3])?1:0;
+$('adRes').innerHTML=`<div><b>无符号</b>：${ua} + ${ub} = ${sum}；4 位结果 <span class="mono">${bin(r,4)}</span> = ${r}，进位 C = ${C}${C?'，超出 4 位范围（0–15）':''}</div>
+<div><b>补码有符号</b>：${sg(ua)} + ${sg(ub)} = ${sg(ua)+sg(ub)}；4 位结果解读为 ${sg(r)}，溢出 V = ${V}${V?'，超出范围（−8 到 7）':''}</div>
+<div class="note">同一组电路，同一个结果 <span class="mono">${bin(r,4)}</span>：怎么解读由程序决定，硬件只负责给出 C 和 V 两个标志。</div>`;
+};
+document.querySelectorAll('#adder [data-p]').forEach(btn=>btn.onclick=()=>{const [x,y]=btn.dataset.p.split(',').map(Number);for(let i=0;i<4;i++){a[i]=(x>>i)&1;b[i]=(y>>i)&1}draw()});
+draw();
+}
+
+/* ---------- flip-flop ---------- */
+{
+let D,Cl,Qf,Ql,h;
+const push=e=>{h.push({C:Cl,D,Qf,Ql,e});if(h.length>18)h.shift()};
+const reset=()=>{D=0;Cl=0;Qf=0;Ql=0;h=[];push(false);push(false);draw()};
+const draw=()=>{
+const rows=[['CLK','C'],['D','D'],['Q 触发器（边沿）','Qf'],['Q 锁存器（电平）','Ql']];
+let s='';
+for(const [n,k] of rows){s+=`<div class="n">${n}</div>`;for(let i=0;i<18;i++){const x=h[i];if(!x){s+='<div class="c"></div>';continue}const p=h[i-1];s+=`<div class="c ${x[k]?'hi':'lo'}${p&&p[k]!==x[k]?' chg':''}${k==='C'&&x.e?' e':''}"></div>`}}
+$('sqW').innerHTML=s;
+$('sqS').innerHTML=`<span>CLK = <b>${Cl}</b></span><span>D = <b>${D}</b></span><span>Q 触发器 = <b>${Qf}</b></span><span>Q 锁存器 = <b>${Ql}</b></span>`;
+};
+$('sqD').onclick=()=>{D^=1;if(Cl)Ql=D;push(false);draw()};
+$('sqC').onclick=()=>{const p=Cl;Cl^=1;let e=false;if(!p&&Cl){Qf=D;e=true}if(Cl)Ql=D;push(e);draw()};
+$('sqR').onclick=reset;
+reset();
+}
+
+/* ---------- RAM ---------- */
+{
+const mem=[0x2A,0x07,0xFF,0x00,0x11,0x80,0x3C,0x01];
+let ad=[0,1,1],we=0,din=[0,1,0,1,0,1,0,1],msg='选中第 3 行。点"执行一个时钟周期"读出它的内容。';
+const av=()=>ad[0]*4+ad[1]*2+ad[2], dv=()=>din.reduce((s,v)=>s*2+v,0);
+const bits=(id,arr,lab)=>{$(id).innerHTML=arr.map((v,i)=>`<button class="bit${v?' on':''}" data-i="${i}" aria-label="${lab} 第 ${i} 位">${v}</button>`).join('');
+$(id).querySelectorAll('button').forEach(btn=>btn.onclick=()=>{arr[+btn.dataset.i]^=1;draw()})};
+const draw=()=>{
+bits('rmA',ad,'地址');bits('rmD',din,'数据');
+$('rmAv').textContent=`= ${av()}`;
+$('rmWE').textContent=we?'WE = 1（写）':'WE = 0（读）';$('rmWE').classList.toggle('on',!!we);
+$('rmM').innerHTML=mem.map((m,r)=>`<div class="wl${r===av()?' sel':''}"><span class="a">${r===av()?'▶ ':''}${bin(r,3)}</span>${bin(m,8).split('').map(c=>`<span class="b${c==='1'?' on':''}">${c}</span>`).join('')}<span class="h">x${m.toString(16).toUpperCase().padStart(2,'0')}</span></div>`).join('');
+$('rmO').innerHTML=msg;
+};
+$('rmWE').onclick=()=>{we^=1;draw()};
+$('rmGo').onclick=()=>{const r=av();if(we){mem[r]=dv();msg=`<b>写</b>：译码器点亮字线 ${r}（${bin(r,3)}），时钟沿把 <span class="mono">${bin(dv(),8)}</span> 写入这一行。其他 7 行不受影响。`}else msg=`<b>读</b>：译码器点亮字线 ${r}（${bin(r,3)}），这一行的 8 个单元把 <span class="mono">${bin(mem[r],8)}</span>（x${mem[r].toString(16).toUpperCase().padStart(2,'0')}）送到数据输出。`;draw()};
+draw();
+}
+
+/* ---------- LC4 ---------- */
+const LC={
+fields(i){
+switch(i.op){
+case 'CONST':return [['1001','CONST'],[bin(i.d,3),'Rd'],[bin(i.imm,9),'IMM9']];
+case 'HICONST':return [['1101','HICONST'],[bin(i.d,3),'Rd'],['1',''],[bin(i.imm,8),'UIMM8']];
+case 'ADD':return [['0001','ADD'],[bin(i.d,3),'Rd'],[bin(i.s,3),'Rs'],['000','子操作'],[bin(i.t,3),'Rt']];
+case 'ADDI':return [['0001','ADD'],[bin(i.d,3),'Rd'],[bin(i.s,3),'Rs'],['1','立即数'],[bin(i.imm,5),'IMM5']];
+case 'LDR':return [['0110','LDR'],[bin(i.d,3),'Rd'],[bin(i.s,3),'Rs'],[bin(i.imm,6),'IMM6']];
+case 'STR':return [['0111','STR'],[bin(i.t,3),'Rt'],[bin(i.s,3),'Rs'],[bin(i.imm,6),'IMM6']];
+case 'BR':return [['0000','BR'],[bin(i.nzp,3),'nzp'],[bin(i.imm,9),'IMM9']];
+}},
+enc(i){return parseInt(this.fields(i).map(f=>f[0]).join(''),2)},
+asm(i){
+const br='BR'+(i.nzp&4?'n':'')+(i.nzp&2?'z':'')+(i.nzp&1?'p':'');
+switch(i.op){
+case 'CONST':return `CONST R${i.d}, #${i.imm}`;
+case 'HICONST':return `HICONST R${i.d}, x${i.imm.toString(16).toUpperCase()}`;
+case 'ADD':return `ADD R${i.d}, R${i.s}, R${i.t}`;
+case 'ADDI':return `ADD R${i.d}, R${i.s}, #${i.imm}`;
+case 'LDR':return `LDR R${i.d}, R${i.s}, #${i.imm}`;
+case 'STR':return `STR R${i.t}, R${i.s}, #${i.imm}`;
+case 'BR':return `${br} ${i.tgt||('#'+i.imm)}`;
+}}
+};
+{
+const P=[
+{op:'CONST',d:2,imm:0,c:'R2 = 0'},
+{op:'HICONST',d:2,imm:0x40,c:'R2 高 8 位 = x40，R2 = x4000，数组 a 的起始地址'},
+{op:'CONST',d:0,imm:0,c:'sum = 0'},
+{op:'CONST',d:1,imm:3,c:'n = 3，剩余元素个数'},
+{op:'LDR',d:3,s:2,imm:0,c:'R3 = M[R2]，即 a[i]',lab:'LOOP'},
+{op:'ADD',d:0,s:0,t:3,c:'sum += a[i]'},
+{op:'ADDI',d:2,s:2,imm:1,c:'R2 + 1，指向下一个元素'},
+{op:'ADDI',d:1,s:1,imm:-1,c:'n--，同时设置 NZP'},
+{op:'BR',nzp:1,imm:-5,c:'若 P（n > 0）跳回 LOOP：目标 = PC+1+(−5)',tgt:'LOOP'},
+{op:'STR',t:0,s:2,imm:0,c:'M[R2] = sum，写到数组后一格'},
+{op:'BR',nzp:7,imm:-1,c:'跳回自己，原地循环：程序结束',tgt:'END',lab:'END',end:true}
+];
+let pc,R,nzp,dm,cy,done,last,ph,units,chg,memT,timer=null;
+const init={0x4000:5,0x4001:7,0x4002:-2,0x4003:0};
+const reset=()=>{pc=0;R=[0,0,0,0,0,0,0,0];nzp='Z';dm={...init};cy=0;done=false;last=null;ph=['点"单步执行"开始。PC = x0000，先从地址 x0000 取出第一条指令。'];units=[];chg=new Set();memT=null;stop();draw()};
+const wr=(r,v)=>{R[r]=s16(v);nzp=R[r]<0?'N':R[r]===0?'Z':'P';chg.add('R'+r)};
+const step=()=>{
+if(done)return;
+const i=P[pc],ir=LC.enc(i);last=i;chg=new Set();memT=null;
+ph=[`<b>取指</b>：MAR ← PC = ${hx(pc)}，IR ← M[${hx(pc)}] = ${hx(ir)}；PC+1 = ${hx(pc+1)}`];
+units=['pc','imem','ir'];let next=pc+1,v,a;
+switch(i.op){
+case 'CONST':ph.push(`<b>译码</b>：opcode 1001 = CONST，Rd = R${i.d}，IMM9 = ${bin(i.imm,9)}`);ph.push(`<b>执行</b>：把 IMM9 符号扩展成 16 位 = ${i.imm}`);wr(i.d,i.imm);ph.push(`<b>写回</b>：R${i.d} ← ${R[i.d]}，NZP ← ${nzp}`);units.push('reg','nzp');break;
+case 'HICONST':v=(R[i.d]&0xFF)|(i.imm<<8);ph.push(`<b>译码</b>：opcode 1101 = HICONST，Rd = R${i.d}，UIMM8 = x${i.imm.toString(16).toUpperCase()}`);ph.push(`<b>执行</b>：(R${i.d} & xFF) | (UIMM8 << 8) = ${hx(v)}`);wr(i.d,v);ph.push(`<b>写回</b>：R${i.d} ← ${hx(R[i.d])}，NZP ← ${nzp}`);units.push('reg','alu','nzp');break;
+case 'ADD':v=R[i.s]+R[i.t];ph.push(`<b>译码</b>：opcode 0001，第 5 位 = 0 表示寄存器形式；读 R${i.s} = ${R[i.s]}、R${i.t} = ${R[i.t]}`);ph.push(`<b>执行</b>：ALU 计算 ${R[i.s]} + ${R[i.t]} = ${v}`);wr(i.d,v);ph.push(`<b>写回</b>：R${i.d} ← ${R[i.d]}，NZP ← ${nzp}`);units.push('reg','alu','nzp');break;
+case 'ADDI':v=R[i.s]+i.imm;ph.push(`<b>译码</b>：opcode 0001，第 5 位 = 1 表示立即数形式；读 R${i.s} = ${i.s===2?hx(R[i.s]):R[i.s]}，IMM5 = ${i.imm}`);ph.push(`<b>执行</b>：ALU 计算 ${R[i.s]} + (${i.imm}) = ${v}`);wr(i.d,v);ph.push(`<b>写回</b>：R${i.d} ← ${i.d===2?hx(R[i.d]):R[i.d]}，NZP ← ${nzp}`);units.push('reg','alu','nzp');break;
+case 'LDR':a=(R[i.s]+i.imm)&0xFFFF;v=dm[a]??0;ph.push(`<b>译码</b>：opcode 0110 = LDR，基址 R${i.s} = ${hx(R[i.s])}，IMM6 = ${i.imm}`);ph.push(`<b>执行</b>：ALU 算地址 ${hx(R[i.s])} + ${i.imm} = ${hx(a)}`);ph.push(`<b>访存</b>：读数据内存 M[${hx(a)}] = ${v}`);wr(i.d,v);ph.push(`<b>写回</b>：R${i.d} ← ${v}，NZP ← ${nzp}`);memT=a;units.push('reg','alu','dmem','nzp');break;
+case 'STR':a=(R[i.s]+i.imm)&0xFFFF;dm[a]=R[i.t];ph.push(`<b>译码</b>：opcode 0111 = STR，要存的 R${i.t} = ${R[i.t]}，基址 R${i.s} = ${hx(R[i.s])}`);ph.push(`<b>执行</b>：ALU 算地址 ${hx(R[i.s])} + ${i.imm} = ${hx(a)}`);ph.push(`<b>访存</b>：M[${hx(a)}] ← ${R[i.t]}。STR 不写寄存器，NZP 不变`);memT=a;chg.add('M'+a);units.push('reg','alu','dmem');break;
+case 'BR':{const t=(i.nzp&4&&nzp==='N')||(i.nzp&2&&nzp==='Z')||(i.nzp&1&&nzp==='P');const tg=(pc+1+i.imm)&0xFFFF;
+ph.push(`<b>译码</b>：opcode 0000 = BR，检查条件 nzp = ${bin(i.nzp,3)}，当前 NZP = ${nzp}`);ph.push(`<b>执行</b>：加法器算目标 PC+1+(${i.imm}) = ${hx(tg)}`);
+if(t)next=tg;ph.push(t?`<b>跳转</b>：条件成立，PC ← ${hx(tg)}`:`<b>不跳转</b>：条件不成立，PC 保持 ${hx(pc+1)}`);units.push('nzp','alu');
+if(i.end){done=true;ph.push('程序结束：sum = 10 已写入 x4003。点"重置"再来一遍。')}break}
+}
+pc=next&0xFFFF;cy++;draw();
+};
+const stop=()=>{if(timer){clearInterval(timer);timer=null}$('lcRun').textContent='连续运行';$('lcRun').classList.remove('on')};
+const draw=()=>{
+const U=[['pc','PC'],['imem','指令存储器'],['ir','IR / 译码'],['reg','寄存器堆'],['alu','ALU'],['dmem','数据存储器'],['nzp','NZP']];
+$('lcDP').innerHTML=U.map((u,k)=>`<div class="${units.includes(u[0])?'cur':''}">${u[1]}</div>${k<U.length-1?'<span>→</span>':''}`).join('');
+$('lcP').innerHTML=P.map((i,k)=>`<div class="${k===pc&&!done?'cur':''}"><span>${hx(k)}</span><span>${hx(LC.enc(i))}</span><span>${i.lab||''}</span><span>${LC.asm(i)}</span><span class="cm">${i.c}</span></div>`).join('');
+$('lcIR').innerHTML=last?LC.fields(last).map(f=>`<div><b>${f[0]}</b><small>${f[1]||'·'}</small></div>`).join(''):'<span class="note">还没有执行指令</span>';
+$('lcPh').innerHTML=ph.map(x=>`<li>${x}</li>`).join('');
+$('lcRg').innerHTML=R.map((v,k)=>`<div class="${chg.has('R'+k)?'cur':''}"><span>R${k}</span><span>${hx(v)} · ${v}</span></div>`).join('');
+$('lcPC').textContent='PC = '+hx(pc);
+$('lcN').innerHTML=['N','Z','P'].map(x=>`<div class="${x===nzp?'cur':''}">${x}</div>`).join('');
+$('lcM').innerHTML=Object.keys(dm).map(Number).sort((x,y)=>x-y).map(a=>`<div class="${a===memT?'cur':''}"><span>${hx(a)}${a<0x4003?` · a[${a-0x4000}]`:' · 结果'}</span><span>${dm[a]}</span></div>`).join('');
+$('lcCy').textContent=`已执行 ${cy} 条指令`;
+$('lcS').disabled=done;
+};
+$('lcS').onclick=()=>{stop();step()};
+$('lcR').onclick=reset;
+$('lcRun').onclick=()=>{if(timer){stop();return}if(done)reset();$('lcRun').textContent='暂停';$('lcRun').classList.add('on');timer=setInterval(()=>{step();if(done)stop()},650)};
+reset();
+}
+
+/* ---------- translate ---------- */
+{
+const GN=[['g1','① 算地址 a + i'],['g2','② 读内存 a[i]'],['g3','③ 相加'],['g4','④ 写回 sum']];
+const L4=[[{op:'LDR',d:1,s:5,imm:-2},'g1','R1 = i（FP−2）'],[{op:'LDR',d:2,s:5,imm:3},'g1','R2 = a（参数，FP+3）'],[{op:'ADD',d:2,s:2,t:1},'g1','R2 = &a[i]'],[{op:'LDR',d:2,s:2,imm:0},'g2','R2 = a[i]'],[{op:'LDR',d:3,s:5,imm:-1},'g3','R3 = sum（FP−1）'],[{op:'ADD',d:3,s:3,t:2},'g3','R3 = sum + a[i]'],[{op:'STR',t:3,s:5,imm:-1},'g4','sum = R3']];
+const cols=[
+['Java 字节码（JVM 栈机）',[['iload_1','g3','压入 sum'],['aload_0','g1','压入数组引用 a'],['iload_2','g1','压入 i'],['iaload','g2','弹出 a、i，压入 a[i]'],['iadd','g3','弹出两数，压入和'],['istore_1','g4','弹出，存入 sum']]],
+['C（编译器眼中的拆分）',[['int *p = a + i;','g1',''],['int t = *p;','g2',''],['t = sum + t;','g3',''],['sum = t;','g4','']]],
+['LC4 汇编（未优化，变量在栈帧）',L4.map(([i,g,c])=>[LC.asm(i),g,c])],
+['LC4 机器码',L4.map(([i,g])=>[bin(LC.enc(i),16).replace(/(\d{4})(?=\d)/g,'$1 '),g,''])]
+];
+let cur='g1';
+const draw=()=>{
+$('trL').innerHTML=GN.map(([g,n])=>`<button class="btn${g===cur?' pri':''}" data-g="${g}">${n}</button>`).join('');
+$('trG').innerHTML=cols.map(([h,rows])=>`<div class="tc"><h3>${h}</h3>${rows.map(([t,g,c])=>`<div data-g="${g}" class="${g===cur?'cur':''}">${t}${c?`<small>${c}</small>`:''}</div>`).join('')}</div>`).join('');
+};
+document.getElementById('translate').addEventListener('click',e=>{const t=e.target.closest('[data-g]');if(t){cur=t.dataset.g;draw()}});
+draw();
+}
+
+/* ---------- memory layout ---------- */
+{
+let fr,hp,n,msg,id;
+const reset=()=>{fr=['main'];hp=[];n=0;id=0;msg='程序刚启动：栈里只有 main 的栈帧，堆是空的。';draw()};
+const draw=()=>{
+let addr=0x7FFFF000;
+const st=fr.map(f=>{addr-=0x30;return `<div class="seg fr"><span><b>${f}()</b> 返回地址 · 旧 FP · 局部变量</span><small>0x${addr.toString(16).toUpperCase()}</small></div>`}).join('');
+let ha=0x00602000;
+const hb=hp.map(b=>{const s=`<div class="seg hp${b.free?' free':''}"><span>${b.free?'空洞（已 free）':`块 #${b.id}`} · ${b.size} B</span><small>0x00${ha.toString(16).toUpperCase()}</small></div>`;ha+=b.size;return s}).reverse().join('');
+$('lyM').innerHTML=`<div class="seg st"><span>栈底（高地址）</span><small>0x7FFFF000</small></div>${st}<div class="gap">↓ 栈向低地址增长<br>未使用的空间<br>↑ 堆向高地址增长</div>${hb}<div class="seg st"><span>.data / .bss 全局变量</span><small>0x00601000</small></div><div class="seg st"><span>.text 代码（只读）</span><small>0x00400000</small></div>`;
+$('lyO').innerHTML=msg;
+};
+$('lyCall').onclick=()=>{if(fr.length>=7){msg='<b>栈溢出</b>（stack overflow）：栈帧太多，撞上了栈的上限。无限递归就会这样。';draw();return}n++;fr.push('f'+n);msg=`调用 f${n}()：压入新栈帧，存返回地址、调用者的帧指针，再给局部变量留空间。SP 向低地址移动。`;draw()};
+$('lyRet').onclick=()=>{if(fr.length<=1){msg='main 是最外层的函数，它返回就意味着程序结束。';draw();return}const f=fr.pop();msg=`${f}() 返回：整帧弹出，跳回返回地址。帧里的局部变量从此无效，指向它们的指针都变成悬垂指针。`;draw()};
+const mal=s=>{const h=hp.find(b=>b.free&&b.size>=s);if(h){h.free=false;h.id=++id;msg=`malloc(${s})：分配器找到一个够大的空洞（${h.size} B），复用它（first fit）。`}else{hp.push({id:++id,size:s,free:false});msg=`malloc(${s})：在堆顶划出一块新内存，返回它的首地址。堆向高地址增长。`}draw()};
+$('lyM16').onclick=()=>mal(16);$('lyM48').onclick=()=>mal(48);
+$('lyFree').onclick=()=>{const b=hp.find(x=>!x.free);if(!b){msg='堆里没有在用的块了。';draw();return}b.free=true;while(hp.length&&hp[hp.length-1].free)hp.pop();msg=`free(块 #${b.id})：这块内存还给分配器。如果它夹在两个在用的块中间，就会留下一个<b>空洞</b>，内存碎片就是这样来的。`;draw()};
+$('lyR').onclick=reset;
+reset();
+}
+
+/* ---------- latency ---------- */
+{
+const L=[['寄存器',0.3],['L1 缓存',1],['L2 缓存',4],['L3 缓存',15],['DRAM 主存',90],['NVMe SSD 随机读',5e4],['机械硬盘随机读',8e6],['同机房网络往返',5e5],['跨洲网络往返',1.2e8]];
+let human=false;
+const lo=Math.log10(0.3),hi=Math.log10(1.2e8);
+const real=ns=>ns<1e3?`${ns} ns`:ns<1e6?`${ns/1e3} µs`:ns<1e9?`${ns/1e6} ms`:`${ns/1e9} s`;
+const hum=ns=>{const s=ns/0.3;return s<60?`${s.toFixed(s<10?1:0)} 秒`:s<3600?`${(s/60).toFixed(0)} 分钟`:s<86400?`${(s/3600).toFixed(1)} 小时`:s<86400*365?`${(s/86400).toFixed(0)} 天`:`${(s/86400/365).toFixed(1)} 年`};
+const draw=()=>{
+$('laL').innerHTML=L.map(([n,ns])=>`<div><span>${n}</span><i style="width:${Math.max(3,(Math.log10(ns)-lo)/(hi-lo)*100)}%"></i><b>${human?hum(ns):real(ns)}</b></div>`).join('');
+$('laT').textContent=human?'显示真实时间':'换算成人类时间';$('laT').classList.toggle('on',human);
+$('laN').textContent=human?'假设 1 个时钟周期（约 0.3 ns）= 1 秒。这样看，读一次机械硬盘相当于等上大半年。':'条形长度按对数刻度。数值是常见量级，具体机器会不同。';
+};
+$('laT').onclick=()=>{human=!human;draw()};
+draw();
+}
+
+/* ---------- cache ---------- */
+{
+const r=(a,b,s=1)=>{const o=[];for(let i=a;i<b;i+=s)o.push(i);return o};
+const PAT={seq:r(0,16),loop:[...r(0,16),...r(0,16)],conf:[0,16,0,16,0,16,0,16],stride:[...r(0,64,4),...r(0,64,4)]};
+let W,S,sets,pos,hits,miss,t,log,lastA,lastR;
+const reset=()=>{W=+$('caMode').value;S=4/W;sets=r(0,S).map(()=>r(0,W).map(()=>({v:0,tag:0,lru:0})));pos=0;hits=0;miss=0;t=0;log=[];lastA=null;lastR=null;draw()};
+const ib=()=>Math.log2(S);
+const acc=a=>{
+a&=255;const off=a&3,blk=a>>2,idx=blk%S,tag=Math.floor(blk/S),set=sets[idx];t++;
+let way=set.findIndex(x=>x.v&&x.tag===tag),hit=way>=0,why='';
+if(hit){hits++;set[way].lru=t;why='命中：这一组里已经有这一块。'}
+else{miss++;let wv=set.findIndex(x=>!x.v);
+if(wv>=0){why=log.some(l=>(l.a>>2)===blk)?'缺失：这块以前来过，但已经被踢走了。':'冷缺失：第一次访问这一块。';}
+else{wv=set.reduce((m,x,k)=>x.lru<set[m].lru?k:m,0);why=`缺失并替换：组 ${idx} 已满，踢掉${W>1?'最久没用的（LRU）':'原来的'}那一块（tag ${bin(set[wv].tag,8-2-ib())}）。`+(W===1?'如果两个地址总是抢同一组，这就是冲突缺失。':'')}
+set[wv]={v:1,tag,lru:t};way=wv}
+lastA=a;lastR={off,idx,tag,way,hit,why};log.push({a,hit});if(log.length>40)log.shift();
+};
+const draw=()=>{
+const tb=8-2-ib();
+if(lastA!==null){const b=bin(lastA,8);$('caBits').innerHTML=`<div class="abits">${b.split('').map((c,k)=>`<span class="${k<tb?'t':k<8-2?'x':''}">${c}</span>`).join('')}</div><p class="note">地址 ${lastA} = tag <b>${b.slice(0,tb)}</b> · index <b>${b.slice(tb,6)||'无'}</b> · offset <b>${b.slice(6)}</b>（黑底 tag，绿底 index，白底 offset）</p>`}
+else $('caBits').innerHTML='<p class="note">8 位地址 = tag | index | offset（offset 固定 2 位，因为一块 4 字节）。</p>';
+let h='<tr><th>组</th>'+r(0,W).map(k=>`<th>路 ${k}：V · tag · 内容</th>`).join('')+'</tr>';
+sets.forEach((s,i)=>{h+=`<tr><td class="mono">${i}</td>`+s.map((x,k)=>{const c=lastR&&lastR.idx===i&&lastR.way===k?(lastR.hit?'cur':'miss'):'';const base=(x.tag*S+i)*4;return `<td class="mono ${c}">${x.v?`1 · ${bin(x.tag,tb)} · M[${base}–${base+3}]`:'0 · 空'}</td>`}).join('')+'</tr>'});
+$('caT').innerHTML=h;
+const tot=hits+miss;
+$('caSt').innerHTML=`<span>命中 <b>${hits}</b></span><span>缺失 <b>${miss}</b></span><span>命中率 <b>${tot?Math.round(hits/tot*100):0}%</b></span><span>剩余 <b>${PAT[$('caPat').value].length-pos}</b> 次</span>`;
+$('caMsg').innerHTML=lastR?`<b>${lastR.hit?'HIT':'MISS'}</b> ${lastR.why}`:'选一种访问模式，然后单步或跑完。对比两种映射方式在"冲突"模式下的差别。';
+$('caLog').innerHTML=log.map(l=>`<span class="${l.hit?'cur':'miss'}">${l.a}${l.hit?' H':' M'}</span>`).join('');
+};
+const stepP=()=>{const p=PAT[$('caPat').value];if(pos<p.length){acc(p[pos++]);draw()}};
+$('caS').onclick=stepP;
+$('caAll').onclick=()=>{const p=PAT[$('caPat').value];while(pos<p.length)acc(p[pos++]);draw()};
+$('caR').onclick=reset;$('caMode').onchange=reset;$('caPat').onchange=reset;
+$('caGo').onclick=()=>{const v=$('caIn').value.trim();const a=v.startsWith('0x')?parseInt(v,16):parseInt(v,10);if(isNaN(a)||a<0||a>255){$('caMsg').textContent='请输入 0–255 之间的地址（十进制，或 0x 开头的十六进制）。';return}acc(a);draw()};
+reset();
+}
+
+/* ---------- xPU ---------- */
+{
+let uni=false;
+const drawC=()=>{
+const cores='<div class="cores">'+'<i></i>'.repeat(8)+'</div>';
+const sm='<div class="sms">'+'<i></i>'.repeat(128)+'</div>';
+$('xpT').textContent=uni?'统一内存（Apple Silicon）':'独立显卡 PC';
+$('xpU').textContent=uni?'切换：独立显卡':'切换：统一内存';
+$('xpC').innerHTML=uni?
+`<div class="chip"><h3>CPU：8 个大核</h3>${cores}<div class="bar">大缓存 · 低延迟</div></div><div class="link"><span>同一块芯片<br>片上互连</span></div><div class="chip"><h3>GPU：大量小 ALU</h3>${sm}<div class="bar">高吞吐</div></div><div class="chip" style="grid-column:1/-1"><h3>统一内存</h3>CPU 和 GPU 读写同一块物理内存，数据不用来回拷贝；容量由两者共享。<div class="bar">SSD 通过 NVMe 接入</div></div>`:
+`<div class="chip"><h3>CPU：8 个大核</h3>${cores}<div class="bar">L3 缓存</div><div class="bar">DDR5 主存 · 约 80 GB/s</div></div><div class="link"><span>PCIe 4.0 x16<br>约 32 GB/s<br>DMA 搬运</span></div><div class="chip"><h3>GPU：大量小 ALU</h3>${sm}<div class="bar">显存 GDDR · 约 900 GB/s</div></div><div class="chip" style="grid-column:1/-1"><h3>存储与外设</h3>NVMe SSD 挂在 PCIe 上（约 7 GB/s）；网卡、USB 也通过 PCIe 或芯片组接入。数据要给 GPU 用，得先从 SSD 读到主存，再经 PCIe 拷进显存。</div>`;
+};
+const B=[['GPU 显存（GDDR7 高端）',900],['统一内存（M 系列 Max）',400],['DDR5 双通道主存',80],['PCIe 5.0 x16',63],['PCIe 4.0 x16',32],['NVMe SSD（PCIe 4.0）',7],['SATA SSD',0.55],['机械硬盘顺序读',0.2],['千兆以太网',0.125]];
+const fmtT=s=>s<1e-3?`${(s*1e6).toFixed(0)} µs`:s<1?`${(s*1e3).toFixed(s<0.01?2:0)} ms`:s<60?`${s.toFixed(s<10?2:1)} s`:`${(s/60).toFixed(1)} 分钟`;
+const fmtS=mb=>mb<1000?`${mb.toFixed(mb<10?1:0)} MB`:`${(mb/1000).toFixed(mb<10000?1:0)} GB`;
+const drawB=()=>{const mb=10**(+$('bwS').value),gb=mb/1000;$('bwV').textContent=fmtS(mb);
+const lo=Math.log10(0.1),hi=Math.log10(1000);
+$('bwL').innerHTML=B.map(([n,bw])=>`<div><span>${n}</span><i style="width:${(Math.log10(bw)-lo)/(hi-lo)*100}%"></i><b>${bw} GB/s</b><b>${fmtT(gb/bw)}</b></div>`).join('')};
+$('xpU').onclick=()=>{uni=!uni;drawC()};$('bwS').oninput=drawB;
+drawC();drawB();
+}
+
+/* ---------- virtual memory ---------- */
+{
+const SEQ=[0x12,0x15,0x34,0x1F,0x56,0x78,0x13,0x9A,0x35,0x14];
+let pt,tlb,fr,t,k,st,stat,last;
+const reset=()=>{pt=Array.from({length:16},()=>({v:0,pfn:0}));tlb=[];fr=[null,null,null,null].map(()=>({vpn:null,lru:0}));t=0;k=0;st=['点"访问下一个地址"，依次访问预设序列。'];stat={th:0,tm:0,pf:0};last=null;draw()};
+const acc=va=>{
+va&=255;const vpn=va>>4,off=va&15;t++;last={va,vpn,off};st=[`虚拟地址 0x${va.toString(16).toUpperCase().padStart(2,'0')} → VPN ${vpn}，偏移 ${off}`];
+let pfn,e=tlb.find(x=>x.vpn===vpn);
+if(e){stat.th++;e.lru=t;pfn=e.pfn;st.push(`TLB 命中：VPN ${vpn} → PFN ${pfn}（约 1 ns）`)}
+else{stat.tm++;st.push(`TLB 未命中，去查内存里的页表（多一次内存访问，约 100 ns）`);
+if(pt[vpn].v){pfn=pt[vpn].pfn;st.push(`页表项 valid = 1：VPN ${vpn} 在物理页框 ${pfn}`)}
+else{stat.pf++;st.push(`页表项 valid = 0：<b>缺页异常</b>，陷入内核`);
+let f=fr.findIndex(x=>x.vpn===null);
+if(f<0){f=fr.reduce((m,x,i)=>x.lru<fr[m].lru?i:m,0);const old=fr[f].vpn;pt[old].v=0;tlb=tlb.filter(x=>x.vpn!==old);st.push(`物理页框已满，按 LRU 选中页框 ${f}（存着 VPN ${old}）踢出：它的页表项置 0，TLB 里对应的项也作废`)}
+else st.push(`找到空闲页框 ${f}`);
+fr[f].vpn=vpn;pt[vpn]={v:1,pfn:f};pfn=f;st.push(`从磁盘读入这一页到页框 ${f}（SSD 约 0.1 ms，机械硬盘约 10 ms），更新页表，然后重新执行这条指令`)}
+if(tlb.length>=2){const m=tlb.reduce((a,b)=>a.lru<b.lru?a:b);tlb=tlb.filter(x=>x!==m)}
+tlb.push({vpn,pfn,lru:t});st.push('把这条翻译放进 TLB')}
+fr[pfn].lru=t;const pa=(pfn<<4)|off;last.pfn=pfn;last.pa=pa;
+st.push(`物理地址 = PFN ${pfn} 拼上偏移 ${off} = 0x${pa.toString(16).toUpperCase().padStart(2,'0')}（二进制 ${bin(pfn,2)} ${bin(off,4)}）`);
+};
+const draw=()=>{
+if(last){const b=bin(last.va,8);$('vmBits').innerHTML=`<div class="abits">${b.split('').map((c,i)=>`<span class="${i<4?'t':''}">${c}</span>`).join('')}<span style="border:0;width:auto;padding:0 6px">→</span>${bin(last.pfn,2).split('').map(c=>`<span class="x">${c}</span>`).join('')}${b.slice(4).split('').map(c=>`<span>${c}</span>`).join('')}</div><p class="note">黑底 VPN 被翻译成绿底 PFN，白底偏移原样保留</p>`}else $('vmBits').innerHTML='';
+$('vmSeq').innerHTML='预设序列：'+SEQ.map((a,i)=>`<span class="mono" style="${i===k?'text-decoration:underline;font-weight:600':''}">0x${a.toString(16).toUpperCase()}</span>`).join(' ');
+$('vmSt').innerHTML=st.map(x=>`<li>${x}</li>`).join('');
+$('vmStat').innerHTML=`<span>TLB 命中 <b>${stat.th}</b></span><span>TLB 未命中 <b>${stat.tm}</b></span><span>缺页 <b>${stat.pf}</b></span>`;
+$('vmTLB').innerHTML=[0,1].map(i=>{const e=tlb[i];return e?`<div class="${last&&e.vpn===last.vpn?'cur':''}">VPN ${e.vpn} → PFN ${e.pfn}</div>`:'<div style="color:var(--mute)">空</div>'}).join('');
+$('vmPT').innerHTML=pt.map((p,i)=>`<div class="${p.v?'':'inv'}${last&&last.vpn===i?' cur':''}">${i.toString().padStart(2,' ')}: ${p.v?'→ PFN '+p.pfn:'磁盘'}</div>`).join('');
+$('vmF').innerHTML=fr.map((f,i)=>`<div class="${last&&last.pfn===i?'cur':''}">页框 ${i}：${f.vpn===null?'空闲':'VPN '+f.vpn}</div>`).join('');
+};
+$('vmS').onclick=()=>{if(k>=SEQ.length){st=['预设序列已经走完。点"重置"重来，或者在输入框里输入自己的地址。'];draw();return}acc(SEQ[k++]);draw()};
+$('vmGo').onclick=()=>{const v=$('vmIn').value.trim();const a=v.toLowerCase().startsWith('0x')?parseInt(v,16):parseInt(v,10);if(isNaN(a)||a<0||a>255){st=['请输入 0–255 的地址，例如 0x3A 或 58。'];draw();return}acc(a);draw()};
+$('vmR').onclick=reset;
+reset();
+}
+
+/* ---------- timelines (process, network) ---------- */
+const timeline=(root,lanes,sc)=>{
+let si=0,k=0;
+const el=$(root);
+const draw=()=>{
+const s=sc[si];
+el.innerHTML=`<div class="tabs">${sc.map((x,i)=>`<button class="btn${i===si?' pri':''}" data-s="${i}">${x.n}</button>`).join('')}</div>
+<div class="scroll"><div class="tl" style="--n:${lanes.length};min-width:420px"><div class="hd">${lanes.map(l=>`<div>${l}</div>`).join('')}</div>
+${s.st.map((x,i)=>`<div class="st ${i===k?'now':i>k?'fut':''}">${lanes.map((_,j)=>`<div>${x.l===j?x.t:''}</div>`).join('')}</div>`).join('')}</div></div>
+<div class="row" style="margin-top:10px"><button class="btn" data-a="p">上一步</button><button class="btn pri" data-a="n">下一步</button><button class="btn" data-a="r">重置</button><span class="note">第 ${k+1} / ${s.st.length} 步</span></div>
+<div class="expl">${s.st[k].e}</div>`;
+};
+el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.s){si=+b.dataset.s;k=0}else if(b.dataset.a==='n')k=Math.min(k+1,sc[si].st.length-1);else if(b.dataset.a==='p')k=Math.max(k-1,0);else if(b.dataset.a==='r')k=0;draw()});
+draw();
+};
+timeline('prT',['shell（父进程）','子进程','内核'],[
+{n:'运行 /bin/ls',st:[
+{l:0,t:'read(0, buf, …)',e:'shell 从标准输入读到一行命令 "/bin/ls"。read 是系统调用，没有输入时 shell 会阻塞在这里。'},
+{l:0,t:'pid = fork()',e:'shell 调用 fork，请求内核复制自己。'},
+{l:2,t:'复制 PCB、fd 表、页表',e:'内核创建新进程：复制进程控制块和文件描述符表；内存用写时复制（COW），父子先共享物理页，谁写谁复制。'},
+{l:1,t:'fork() 返回 0',e:'同一行代码返回两次：子进程拿到 0，父进程拿到子进程的 pid。程序靠这个返回值区分自己是谁。'},
+{l:1,t:'execve("/bin/ls", …)',e:'子进程调用 execve，内核丢掉它原来的地址空间，装入 ls 的代码段和数据段，把 PC 设到 ls 的入口。execve 成功就不再返回。'},
+{l:0,t:'waitpid(pid, &st, 0)',e:'父进程阻塞，等子进程结束。前台命令必须 wait，不然提示符会和 ls 的输出混在一起。'},
+{l:1,t:'write(1, …) 输出文件列表',e:'ls 运行，把结果写到 fd 1。fd 表是从 shell 继承来的，所以输出到同一个终端。'},
+{l:1,t:'exit(0) → 僵尸',e:'子进程退出。内核保留它的退出状态，它暂时成为僵尸进程，同时给父进程发 SIGCHLD。'},
+{l:0,t:'waitpid 返回，回收',e:'父进程从 waitpid 返回，拿到退出状态，内核彻底释放子进程。shell 打印下一个提示符。'}]},
+{n:'超时与 Ctrl-C（shredder）',st:[
+{l:0,t:'fork + execve(sleep 100)',e:'shell 启动一个会运行很久的程序。'},
+{l:0,t:'alarm(5); waitpid(…)',e:'shell 设一个 5 秒定时器，然后阻塞等待子进程。'},
+{l:2,t:'定时器到期 → SIGALRM',e:'5 秒后内核向 shell 发送 SIGALRM，打断它的 waitpid。'},
+{l:0,t:'handler: kill(pid, SIGKILL)',e:'shell 的信号处理函数杀掉子进程。处理函数里只应该调用异步信号安全的函数（kill、write 可以，printf 不行）。'},
+{l:1,t:'被内核终止',e:'子进程收到 SIGKILL，无法捕获也无法忽略，直接被终止。'},
+{l:0,t:'waitpid 返回，回收',e:'父进程回收子进程。WIFSIGNALED(status) 为真，说明它是被信号杀死的。'},
+{l:2,t:'Ctrl-C → SIGINT',e:'另一条路径：用户按 Ctrl-C，终端驱动产生 SIGINT。shell 要捕获它，自己不退出，再转发给前台的子进程。'}]},
+{n:'管道 ls | wc',st:[
+{l:0,t:'pipe(fd)',e:'内核创建一个管道缓冲区：fd[0] 是读端，fd[1] 是写端。'},
+{l:0,t:'fork 子进程 1',e:'子进程 1 继承了管道的两个端。'},
+{l:1,t:'dup2(fd[1], 1); execve(ls)',e:'子进程 1 把标准输出重定向到管道写端，关掉不用的 fd，然后 execve ls。之后 ls 往 fd 1 写的内容都进了管道。'},
+{l:1,t:'dup2(fd[0], 0); execve(wc)',e:'第二次 fork 出子进程 2：把标准输入接到管道读端，然后 execve wc。'},
+{l:0,t:'close 两端；waitpid ×2',e:'父进程必须关掉自己手里的两个端！只要还有人持有写端，wc 就永远读不到 EOF，会一直卡住。'},
+{l:2,t:'ls 写满 → wc 读取',e:'内核在管道缓冲区里传递数据：缓冲区满了写方阻塞，空了读方阻塞，这是天然的生产者-消费者。'},
+{l:2,t:'写端全关 → EOF',e:'ls 退出后，写端的引用全部关闭，wc 的 read 返回 0（EOF）。wc 输出统计结果并退出，父进程回收两个子进程。'}]}
+]);
+timeline('nwT',['客户端','网络','服务器'],[
+{n:'握手与收发',st:[
+{l:2,t:'socket → bind(8080) → listen',e:'服务器创建 socket，绑定端口，进入监听状态。listen 的参数是等待队列的长度。'},
+{l:2,t:'accept() 阻塞',e:'服务器阻塞在 accept，等待连接。'},
+{l:0,t:'socket → connect(ip, 8080)',e:'客户端发起连接，内核开始 TCP 三次握手。'},
+{l:1,t:'SYN →',e:'第 1 次握手：客户端发 SYN，带上自己的初始序号。'},
+{l:1,t:'← SYN-ACK',e:'第 2 次：服务器确认客户端的序号，同时发出自己的初始序号。'},
+{l:1,t:'ACK →',e:'第 3 次：客户端确认服务器的序号。双方都确认了对方能收能发，连接建立。'},
+{l:2,t:'accept 返回 connfd',e:'accept 返回一个新的 fd，专门和这个客户端通信。原来的监听 fd 继续用来接受别的连接。'},
+{l:0,t:'send("hello")',e:'客户端写数据。TCP 是字节流：对方一次 recv 可能只收到一部分，要循环读到完整的消息为止。'},
+{l:2,t:'recv → 处理 → send',e:'服务器读请求、处理、写回响应。'},
+{l:0,t:'close() → FIN',e:'一方 close，发出 FIN。对方 recv 返回 0，表示连接已关闭。'}]},
+{n:'多线程服务器',st:[
+{l:2,t:'主线程：while(1) accept',e:'主线程只做一件事：循环 accept。'},
+{l:0,t:'客户端 A 连接',e:'A 完成握手。'},
+{l:2,t:'pthread_create(处理 A)',e:'主线程为 A 创建一个工作线程，把 connfd 传给它，自己马上回去 accept。'},
+{l:0,t:'客户端 B 连接',e:'A 还没处理完，B 又来了。'},
+{l:2,t:'pthread_create(处理 B)',e:'B 也得到一个线程。即使 A 很慢，B 也不用排队。'},
+{l:2,t:'共享数据加锁',e:'如果线程之间要共享数据（比如计数器、聊天记录），就要用 mutex 保护，否则会出现上面演示的那种竞态。'},
+{l:2,t:'线程结束：close + detach',e:'工作线程处理完关闭自己的 connfd。用 pthread_detach 或 join 回收线程资源，否则会泄漏。'}]}
+]);
+
+/* ---------- threads race ---------- */
+{
+let cnt,T,lock,mx=false,msg;
+const ops=()=>mx?['lock(m)','LOAD r ← counter','ADD r ← r + 1','STORE counter ← r','unlock(m)']:['LOAD r ← counter','ADD r ← r + 1','STORE counter ← r'];
+const reset=()=>{cnt=0;T=[{pc:0,r:null},{pc:0,r:null}];lock=null;msg='两个线程各执行一次 counter++，期望结果是 2。';draw()};
+const done=i=>T[i].pc>=ops().length;
+const step=i=>{
+if(done(i))return;const o=ops()[T[i].pc],th=T[i];
+if(o.startsWith('lock')){if(lock!==null&&lock!==i){msg=`线程 ${i+1} 想拿锁，但锁在线程 ${lock+1} 手里 → <b>阻塞</b>，这一步没有进展。`;draw();return}lock=i;msg=`线程 ${i+1} 拿到锁，进入临界区。`}
+else if(o.startsWith('unlock')){lock=null;msg=`线程 ${i+1} 释放锁。`}
+else if(o.startsWith('LOAD')){th.r=cnt;msg=`线程 ${i+1} 从内存读 counter = ${cnt} 到自己的寄存器。`}
+else if(o.startsWith('ADD')){th.r++;msg=`线程 ${i+1} 在寄存器里加 1，r = ${th.r}。内存里的 counter 还是 ${cnt}。`}
+else{cnt=th.r;msg=`线程 ${i+1} 把 r = ${th.r} 写回 counter。`}
+th.pc++;
+if(done(0)&&done(1))msg+=cnt===2?' 两个线程都完成：counter = 2 ✓':` 两个线程都完成：counter = ${cnt}，<b>丢失了一次更新</b>。两个线程读到的都是 0，各自加 1 后写回 1。`;
+draw()};
+const draw=()=>{
+$('thMx').textContent=mx?'互斥锁：开':'互斥锁：关';$('thMx').classList.toggle('on',mx);
+$('thC').innerHTML=T.map((th,i)=>`<div class="tcard"><b>线程 ${i+1}</b>${lock===i?' · 持有锁':''}<ol>${ops().map((o,k)=>`<li class="${k===th.pc?'cur':''}" style="${k<th.pc?'opacity:.45':''}">${o}</li>`).join('')}</ol>寄存器 r = <span class="mono">${th.r===null?'—':th.r}</span></div>`).join('')+`<div class="tcard"><b>共享内存</b><div class="big">${cnt}</div><p class="note" style="text-align:center;margin:0">counter（期望 2）</p></div>`;
+$('thO').innerHTML=msg;$('th0').disabled=done(0);$('th1').disabled=done(1);
+};
+$('th0').onclick=()=>step(0);$('th1').onclick=()=>step(1);
+$('thMx').onclick=()=>{mx=!mx;reset()};$('thR').onclick=reset;
+$('thDemo').onclick=()=>{reset();const seq=mx?[0,1,0,1,0,0,0,1,1,1,1,1]:[0,1,0,0,1,1];let j=0;const run=()=>{if(j>=seq.length)return;step(seq[j++]);setTimeout(run,700)};run()};
+reset();
+}
+
+/* ---------- I/O read path ---------- */
+{
+const LY=[['用户程序','用户态'],['C 库（stdio 缓冲）','用户态'],['系统调用入口','切换到内核态'],['VFS · fd → 打开文件 → inode','内核'],['页缓存 page cache','内核 · 内存'],['文件系统：偏移 → 块号','内核'],['块设备层：请求排队','内核'],['设备驱动','内核'],['磁盘控制器 · DMA','设备'],['存储介质','设备']];
+const S=[[0,'n = read(fd, buf, 4096)：程序请求读 4 KB。'],[1,'如果用 fread/fgets，会先查 stdio 在用户空间的缓冲区，够用就不进内核。这里直接调用 read，跳过这一层。'],[2,'执行 syscall 指令陷入内核，CPU 切换到特权模式（和 LC4 的 TRAP 一样），保存用户态寄存器。'],[3,'内核用 fd 查进程的 fd 表 → 打开文件表（拿到当前偏移）→ 找到文件的 inode。'],[4,'按（inode，偏移）查页缓存。']];
+const MISS=[[4,'页缓存<b>未命中</b>：这一页不在内存里，必须去磁盘读。'],[5,'文件系统根据 inode 里的块指针（直接块 / 间接块），把文件偏移换算成磁盘块号。'],[6,'块设备层生成 I/O 请求，排队，相邻的请求可能会合并。'],[7,'驱动写设备寄存器（内存映射 I/O），告诉控制器：读块 N，放到物理地址 X。'],[0,'进程状态变为<b>阻塞</b>，调度器让 CPU 去运行别的进程，不在这里空等。']];
+const MED={ssd:[9,'SSD 控制器从闪存读出数据，大约几十微秒，没有机械动作。'],hdd:[9,'机械硬盘要先移动磁头（寻道），再等盘片转到目标扇区（旋转延迟），大约 5–10 毫秒，比 SSD 慢约 100 倍。']};
+const END=[[8,'控制器通过 <b>DMA</b> 把数据直接写进页缓存所在的内存，整个过程不经过 CPU。'],[7,'传输完成，设备发出<b>中断</b>。CPU 暂停当前工作，跳到中断处理程序，驱动标记请求完成，唤醒等待的进程。']];
+const RET=[[4,'数据现在在页缓存里了，后续再读同一页就会命中。'],[2,'内核把数据从页缓存拷贝到用户的 buf，恢复用户态寄存器，返回读到的字节数。'],[0,'read 返回 4096，程序继续运行。']];
+const M={hit:{n:'页缓存命中',st:[...S,[4,'页缓存<b>命中</b>：这一页最近被读过，还在内存里。不用碰磁盘，整个 read 大约 1 微秒量级。'],RET[1],RET[2]]},ssd:{n:'未命中 · SSD',st:[...S,...MISS,MED.ssd,...END,...RET]},hdd:{n:'未命中 · 机械硬盘',st:[...S,...MISS,MED.hdd,...END,...RET]}};
+let m='ssd',k=0;
+const draw=()=>{const s=M[m].st,[li,tx]=s[k];
+$('ioM').innerHTML=Object.entries(M).map(([key,v])=>`<button class="btn${key===m?' pri':''}" data-m="${key}">${v.n}</button>`).join('');
+$('ioM').querySelectorAll('button').forEach(b=>b.onclick=()=>{m=b.dataset.m;k=0;draw()});
+$('ioL').innerHTML=LY.map(([n,z],i)=>`<div class="${i>=2&&i<=7?'k ':''}${i===li?'cur':''}"><span>${n}</span><small>${z}</small></div>`).join('');
+$('ioE').innerHTML=tx;$('ioC').textContent=`第 ${k+1} / ${s.length} 步`;
+$('ioP').disabled=k===0;$('ioN').disabled=k===s.length-1;};
+$('ioN').onclick=()=>{k=Math.min(k+1,M[m].st.length-1);draw()};$('ioP').onclick=()=>{k=Math.max(k-1,0);draw()};$('ioR').onclick=()=>{k=0;draw()};
+draw();
+}
+}
+</script>
+</body>
+</html>

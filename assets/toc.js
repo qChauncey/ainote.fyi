@@ -18,23 +18,23 @@
 
   const st = document.createElement('style');
   st.textContent = `
-.toc{position:fixed;top:0;bottom:0;left:0;width:252px;overflow-y:auto;background:var(--bg);border-right:1px solid var(--line);padding:18px 14px 90px;z-index:20;font:14px/1.45 Inter,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
-.toc-home{display:block;font:700 22px "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;color:var(--ink);text-decoration:none;padding:4px 8px 14px}
+.toc{position:fixed;top:0;bottom:0;left:0;width:252px;overflow-y:auto;background:var(--bg);border-right:1px solid var(--line);padding:18px 14px 90px;z-index:20;font:14px/1.45 "Familjen Grotesk","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
+.toc-home{display:block;font:500 22px "Familjen Grotesk","Familjen Grotesk",sans-serif;letter-spacing:-.02em;color:var(--ink);text-decoration:none;padding:4px 8px 14px}
 .toc-ch{margin-bottom:16px}
-.toc-ct{display:block;font-weight:600;color:var(--ink);text-decoration:none;padding:7px 8px;border-radius:8px}
+.toc-ct{display:block;font-weight:500;color:var(--ink);text-decoration:none;padding:7px 8px;border-radius:8px}
 .toc-ct:hover{background:var(--soft)}
-.toc-ch.here .toc-ct{background:var(--ink);color:var(--bg)}
+.toc-ch.here .toc-ct{background:var(--inv);color:var(--invk)}
 .toc ol{list-style:none;margin:6px 0 0 8px;padding:0 0 0 10px;border-left:1px solid var(--line)}
-.toc ol a{display:block;padding:5px 8px;border-radius:7px;color:var(--mute);text-decoration:none}
+.toc ol a{display:block;padding:5px 8px;border-radius:0 6px 6px 0;transition:background-color 120ms,color 120ms;color:var(--mute);text-decoration:none}
 .toc ol a:hover{background:var(--soft);color:var(--ink)}
-.toc ol a[aria-current]{background:var(--mint);color:#0b0b0b;font-weight:600}
+.toc ol a[aria-current]{color:var(--ink);font-weight:500;background:var(--soft);box-shadow:inset 2px 0 0 var(--mint)}
 .toc a:focus-visible,.toc-btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .toc-btn,.toc-bd{display:none}
 @media(min-width:1100px){body.has-toc{padding-left:252px}}
 @media(max-width:1099px){
 .toc{width:min(300px,86vw);transform:translateX(-105%);transition:transform .2s ease}
 body.toc-open .toc{transform:none}
-.toc-btn{display:block;position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:21;min-height:44px;padding:0 18px;border-radius:99px;border:1.5px solid #0b0b0b;background:var(--mint);color:#0b0b0b;font:600 15px Inter,"PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;box-shadow:0 2px 0 #0b0b0b}
+.toc-btn{display:block;position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:21;min-height:44px;padding:0 18px;border-radius:var(--r-btn,8px);border:1px solid var(--mint);background:var(--mint);color:var(--mk);font:500 15px "Familjen Grotesk","PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;box-shadow:0 8px 20px rgba(17,17,17,.18)}
 body.toc-open .toc-bd{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:19}}
 @media (prefers-reduced-motion:reduce){.toc{transition:none}}`;
   document.head.appendChild(st);

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-buttons="arrow">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -9,36 +9,37 @@
 <script src="/assets/toc.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday study: one student's review atlas, exact and calm
    IDEA a chip cross-section: the computer as stacked layers, each floor built from the one below
    PICTURE the layer stack in the first screen; every section below is a working model of one layer
-   COLOUR white and black plus one mint field; at night black with mint ink
-   TYPE Space Grotesk 700 + Inter, JetBrains Mono for bits, system CJK fallback
+   COLOUR dealt by tasteskill: white-link-blue (white, near-black ink, one blue accent), dark first screen; see /assets/site.css
+   TYPE Familjen Grotesk + IBM Plex Mono (dealt by tasteskill), system CJK fallback
    LAYOUT title over a full-width layer stack; sections = text left, live model right; phone stacks */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#ececec);--mute:light-dark(#585858,#a0a0a0);--line:light-dark(#e1e1e1,#2a2a2a);--soft:light-dark(#f5f5f4,#141414);--mint:#b8f5d0;--mk:#0b0b0b;--field:light-dark(#b8f5d0,#0b0b0b);--fink:light-dark(#0b0b0b,#b8f5d0);--inv:light-dark(#0b0b0b,#ececec);--invk:light-dark(#fff,#0b0b0b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:16px;scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Space Grotesk",Inter,"PingFang SC","Noto Sans SC",sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:pretty}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Familjen Grotesk","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Familjen Grotesk","Familjen Grotesk","PingFang SC","Noto Sans SC",sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:pretty}
 h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:14px}h3{font-size:17px;margin:18px 0 8px}
-p{margin:0 0 12px;max-width:68ch}.mono,code,kbd{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+p{margin:0 0 12px;max-width:68ch}.mono,code,kbd{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
 .band{padding:clamp(30px,4.5vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
 .sec{display:grid;gap:clamp(20px,3vw,40px)}@media(min-width:960px){.sec{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
 .panel{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px)}
-.tag{display:inline-block;font:600 13px/1.4 Inter,sans-serif;border:1.5px solid currentColor;border-radius:99px;padding:1px 9px;vertical-align:.35em;margin-left:6px;letter-spacing:0}
-.btn{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:10px;font:600 15px Inter,"PingFang SC",sans-serif;cursor:pointer}.btn:hover{background:var(--soft)}.btn.pri{background:var(--mint);color:var(--mk);border-color:var(--mk)}.btn.on{background:var(--inv);color:var(--invk)}.btn:disabled{opacity:.4;cursor:default}
+.tag{display:inline-block;font:500 13px/1.4 "Familjen Grotesk",sans-serif;border:1.5px solid currentColor;border-radius:99px;padding:1px 9px;vertical-align:.35em;margin-left:6px;letter-spacing:0}
+.btn{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:10px;font:500 15px "Familjen Grotesk","PingFang SC",sans-serif;cursor:pointer}.btn:hover{background:var(--soft)}.btn.pri{background:var(--mint);color:var(--mk);border-color:var(--mk)}.btn.on{background:var(--inv);color:var(--invk)}.btn:disabled{opacity:.4;cursor:default}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.bit{width:44px;height:44px;border:1.5px solid var(--ink);border-radius:9px;background:var(--bg);color:var(--ink);font:600 17px "JetBrains Mono",monospace;cursor:pointer}.bit.on{background:var(--mint);color:var(--mk);border-color:var(--mk)}
+.bit{width:44px;height:44px;border:1.5px solid var(--ink);border-radius:9px;background:var(--bg);color:var(--ink);font:500 17px "IBM Plex Mono",monospace;cursor:pointer}.bit.on{background:var(--mint);color:var(--mk);border-color:var(--mk)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lbl{font-size:14px;color:var(--mute);min-width:4.5em}
 .note{font-size:14px;color:var(--mute)}.cur{background:var(--mint)!important;color:var(--mk)!important}.miss{background:var(--inv)!important;color:var(--invk)!important}
 ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}th{font-weight:600;color:var(--mute)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}th{font-weight:500;color:var(--mute)}
 .alt{background:var(--soft)}.alt .panel{background:var(--bg)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
+<link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
 
@@ -48,7 +49,7 @@ ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
 .stack{display:grid;gap:6px;margin-top:26px}
 .slab{--m:calc((12 - var(--i)) * 1.6%);margin-inline:var(--m);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto;gap:12px;align-items:center;min-height:42px;padding:6px 14px;border:1.5px solid var(--fink);border-radius:9px;background:light-dark(#fff,#141414);color:var(--ink);text-decoration:none;transition:transform .15s}
 .slab:hover,.slab:focus-visible{background:var(--inv);color:var(--invk);transform:translateX(4px)}
-.slab b{font:700 16px "Space Grotesk","PingFang SC",sans-serif}.slab span{font-size:14px;opacity:.8}.slab i{font:600 13px Inter,sans-serif;font-style:normal;border:1.5px solid currentColor;border-radius:99px;padding:0 8px;white-space:nowrap}
+.slab b{font:500 16px "Familjen Grotesk","PingFang SC",sans-serif}.slab span{font-size:14px;opacity:.8}.slab i{font:500 13px "Familjen Grotesk",sans-serif;font-style:normal;border:1.5px solid currentColor;border-radius:99px;padding:0 8px;white-space:nowrap}
 .stackcap{display:flex;justify-content:space-between;font-size:14px;margin:8px 0 0}
 @media(max-width:640px){.slab{--m:calc((12 - var(--i)) * .7%);grid-template-columns:minmax(0,1fr) auto}.slab span{display:none}}
 .nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
@@ -56,7 +57,7 @@ ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
 @media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
 </style>
 <header class="band hero"><div class="wrap">
-<p style="margin:0 0 18px"><a href="/" style="color:inherit;font-weight:600;text-decoration:none">← ainote</a></p>
+<p style="margin:0 0 18px"><a href="/" style="color:inherit;font-weight:500;text-decoration:none">← ainote</a></p>
 <h1>从逻辑门到硬盘：<br>一台计算机是怎么一层层搭起来的</h1>
 <p>CIT 5910、5930、5950 的复习图谱。每一层都只用下一层提供的东西来搭建。点任意一层，跳到它的可操作模型：拨开关、单步执行、看数据怎么流动。</p>
 <nav class="stack" aria-label="抽象层级">
@@ -81,9 +82,9 @@ ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
 .gates{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
 .gc{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
 .gc svg{width:100%;height:56px;display:block}.gc .gh{display:flex;justify-content:space-between;align-items:center;font-size:14px}
-.gc .o{font:600 16px "JetBrains Mono",monospace;width:30px;height:30px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:7px}
+.gc .o{font:500 16px "IBM Plex Mono",monospace;width:30px;height:30px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:7px}
 .gb{fill:var(--bg);stroke:var(--ink);stroke-width:2.5}.w0{stroke:var(--mute);stroke-width:2;stroke-dasharray:4 4}.w1{stroke:var(--ink);stroke-width:5}
-.tt td,.tt th{text-align:center;font-family:"JetBrains Mono",monospace}
+.tt td,.tt th{text-align:center;font-family:"IBM Plex Mono",monospace}
 .cmos{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:8px}.cmos div{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px;background:var(--bg)}
 </style>
 <section class="band" id="gates"><div class="wrap sec">
@@ -111,8 +112,8 @@ ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
 <style>
 .fas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
 .fa{border:1.5px solid var(--ink);border-radius:10px;padding:8px;background:var(--bg);font-size:13px;text-align:center;position:relative}
-.fa b{display:block;font:700 15px "Space Grotesk",sans-serif}.fa .s{font:600 22px "JetBrains Mono",monospace}
-.fa .c{font-family:"JetBrains Mono",monospace}.res{display:grid;gap:8px}.res div{border-left:4px solid var(--mint);padding:4px 10px;background:var(--bg);border-radius:0 8px 8px 0}
+.fa b{display:block;font:500 15px "Familjen Grotesk",sans-serif}.fa .s{font:500 22px "IBM Plex Mono",monospace}
+.fa .c{font-family:"IBM Plex Mono",monospace}.res{display:grid;gap:8px}.res div{border-left:4px solid var(--mint);padding:4px 10px;background:var(--bg);border-radius:0 8px 8px 0}
 .bitrow{display:grid;grid-template-columns:4.5em repeat(4,44px) auto;gap:8px;align-items:center;margin-bottom:8px}
 </style>
 <section class="band alt" id="adder"><div class="wrap sec">
@@ -139,10 +140,10 @@ ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
 
 <style>
 .wv{display:grid;grid-template-columns:8.5em repeat(18,minmax(0,1fr));row-gap:10px;align-items:end;margin:12px 0}
-.wv .n{font-size:13px;color:var(--mute);align-self:center}.wv .c{height:28px;position:relative;font:600 12px "JetBrains Mono",monospace;text-align:center}
+.wv .n{font-size:13px;color:var(--mute);align-self:center}.wv .c{height:28px;position:relative;font:500 13px "IBM Plex Mono",monospace;text-align:center}
 .wv .hi{border-top:3px solid var(--ink);background:color-mix(in srgb,var(--mint) 55%,transparent)}.wv .lo{border-bottom:3px solid var(--ink)}.wv .chg{border-left:3px solid var(--ink)}
 .wv .e::after{content:"↑";position:absolute;inset:0;display:grid;place-items:center;color:var(--mk)}
-.qs{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;margin-top:4px}.qs b{font-family:"JetBrains Mono",monospace}
+.qs{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;margin-top:4px}.qs b{font-family:"IBM Plex Mono",monospace}
 </style>
 <section class="band" id="seq"><div class="wrap sec">
 <div>
@@ -166,8 +167,8 @@ ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
 <style>
 .ram{display:grid;gap:4px;margin-top:12px}
 .wl{display:grid;grid-template-columns:5.6em repeat(8,minmax(0,1fr)) 3.2em;gap:3px;align-items:center;padding:3px;border-radius:8px}
-.wl .a{font:600 13px "JetBrains Mono",monospace}.wl .b{height:30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font:600 14px "JetBrains Mono",monospace;background:var(--bg)}
-.wl .b.on{background:var(--mint);color:var(--mk);border-color:var(--mk)}.wl .h{font:600 13px "JetBrains Mono",monospace;text-align:right}
+.wl .a{font:500 13px "IBM Plex Mono",monospace}.wl .b{height:30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font:500 14px "IBM Plex Mono",monospace;background:var(--bg)}
+.wl .b.on{background:var(--mint);color:var(--mk);border-color:var(--mk)}.wl .h{font:500 13px "IBM Plex Mono",monospace;text-align:right}
 .wl.sel{outline:2.5px solid var(--ink)}
 .out{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1.5px solid var(--ink);font-size:15px}
 </style>
@@ -202,14 +203,14 @@ ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
 
 <style>
 .lc{display:grid;gap:14px}@media(min-width:720px){.lc{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
-.prog{font:500 13px/1.5 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow-x:auto}
+.prog{font:500 13px/1.5 "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow-x:auto}
 .prog div{display:grid;grid-template-columns:3.6em 4.4em 3.4em minmax(9em,1fr);gap:6px;padding:3px 8px;white-space:nowrap}
-.prog .cm{color:var(--mute);font-family:Inter,"PingFang SC",sans-serif;white-space:normal;grid-column:2/-1;font-size:12.5px;margin-top:-2px}
-.regs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.regs div{display:flex;justify-content:space-between;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font:500 13px "JetBrains Mono",monospace}
-.ir{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.ir div{border:1.5px solid var(--ink);border-radius:7px;padding:2px 6px;text-align:center;background:var(--bg)}.ir b{display:block;font:600 15px "JetBrains Mono",monospace;letter-spacing:.06em}.ir small{font-size:11.5px;color:var(--mute)}
-.dp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px;font-size:13px}.dp div{border:1.5px solid var(--ink);border-radius:8px;padding:6px 10px;background:var(--bg);font-weight:600}.dp span{color:var(--mute)}
+.prog .cm{color:var(--mute);font-family:"Familjen Grotesk","PingFang SC",sans-serif;white-space:normal;grid-column:2/-1;font-size:13px;margin-top:-2px}
+.regs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.regs div{display:flex;justify-content:space-between;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font:500 13px "IBM Plex Mono",monospace}
+.ir{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.ir div{border:1.5px solid var(--ink);border-radius:7px;padding:2px 6px;text-align:center;background:var(--bg)}.ir b{display:block;font:500 15px "IBM Plex Mono",monospace;letter-spacing:.06em}.ir small{font-size:13px;color:var(--mute)}
+.dp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px;font-size:13px}.dp div{border:1.5px solid var(--ink);border-radius:8px;padding:6px 10px;background:var(--bg);font-weight:500}.dp span{color:var(--mute)}
 .ph{margin:0;padding-left:1.2em;font-size:14px}.ph li{margin:3px 0}
-.nzp{display:flex;gap:6px}.nzp div{width:36px;height:36px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:8px;font:600 15px "JetBrains Mono",monospace;background:var(--bg)}
+.nzp{display:flex;gap:6px}.nzp div{width:36px;height:36px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:8px;font:500 15px "IBM Plex Mono",monospace;background:var(--bg)}
 </style>
 <section class="band" id="lc4"><div class="wrap">
 <div class="sec" style="margin-bottom:20px">
@@ -245,7 +246,7 @@ for (int i = 0; i &lt; 3; i++) sum += a[i];</pre>
 <h3 style="margin-top:0">寄存器堆</h3>
 <div class="regs" id="lcRg"></div>
 <h3>PC 与 NZP</h3>
-<div class="row"><span class="mono" id="lcPC" style="font-size:18px;font-weight:600"></span><div class="nzp" id="lcN"></div></div>
+<div class="row"><span class="mono" id="lcPC" style="font-size:18px;font-weight:500"></span><div class="nzp" id="lcN"></div></div>
 <h3>数据内存</h3>
 <div class="regs" id="lcM" style="grid-template-columns:1fr"></div>
 </div>
@@ -256,9 +257,9 @@ for (int i = 0; i &lt; 3; i++) sum += a[i];</pre>
 <style>
 .tr{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .tc{border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}.tc h3{margin:0;padding:8px 10px;border-bottom:1px solid var(--line);font-size:15px}
-.tc div{padding:4px 10px;font:500 13px/1.5 "JetBrains Mono",monospace;cursor:pointer;white-space:nowrap;overflow-x:auto}.tc div small{color:var(--mute);font-family:Inter,"PingFang SC",sans-serif;margin-left:6px}
+.tc div{padding:4px 10px;font:500 13px/1.5 "IBM Plex Mono",monospace;cursor:pointer;white-space:nowrap;overflow-x:auto}.tc div small{color:var(--mute);font-family:"Familjen Grotesk","PingFang SC",sans-serif;margin-left:6px}
 .leg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.leg button{min-height:40px}
-.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin:6px 0 12px}.flow b{border:1.5px solid var(--ink);border-radius:8px;padding:4px 9px;font-weight:600;background:var(--bg)}.flow span{color:var(--mute)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin:6px 0 12px}.flow b{border:1.5px solid var(--ink);border-radius:8px;padding:4px 9px;font-weight:500;background:var(--bg)}.flow span{color:var(--mute)}
 </style>
 <section class="band alt" id="translate"><div class="wrap sec">
 <div>
@@ -280,7 +281,7 @@ for (int i = 0; i &lt; 3; i++) sum += a[i];</pre>
 
 <style>
 .mem{display:flex;flex-direction:column;gap:4px;border:1.5px solid var(--ink);border-radius:12px;padding:8px;background:var(--bg);min-height:460px}
-.mem .seg{border-radius:7px;padding:6px 10px;font-size:14px;display:flex;justify-content:space-between;gap:8px}.mem .seg small{font-family:"JetBrains Mono",monospace;color:inherit;opacity:.75;white-space:nowrap}
+.mem .seg{border-radius:7px;padding:6px 10px;font-size:14px;display:flex;justify-content:space-between;gap:8px}.mem .seg small{font-family:"IBM Plex Mono",monospace;color:inherit;opacity:.75;white-space:nowrap}
 .mem .fr{background:var(--mint);color:var(--mk);border:1px solid var(--mk)}.mem .hp{background:var(--inv);color:var(--invk)}.mem .hp.free{background:transparent;color:var(--ink);border:1.5px dashed var(--mute)}
 .mem .gap{flex:1;display:grid;place-items:center;color:var(--mute);font-size:13px;border:1px dashed var(--line);border-radius:7px;min-height:60px;text-align:center;padding:4px}
 .mem .st{background:var(--soft);border:1px solid var(--line)}
@@ -312,13 +313,13 @@ for (int i = 0; i &lt; 3; i++) sum += a[i];</pre>
 
 <style>
 .lat{display:grid;gap:5px;margin:10px 0}.lat div{display:grid;grid-template-columns:8.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:14px}
-.lat i{display:block;height:18px;background:var(--mint);border:1px solid var(--mk);border-radius:4px}.lat b{font-family:"JetBrains Mono",monospace;font-weight:600;text-align:right;white-space:nowrap;font-size:13px}
-.abits{display:flex;gap:3px;margin:8px 0;flex-wrap:wrap}.abits span{width:34px;height:36px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:6px;font:600 15px "JetBrains Mono",monospace;background:var(--bg)}
+.lat i{display:block;height:18px;background:var(--mint);border:1px solid var(--mk);border-radius:4px}.lat b{font-family:"IBM Plex Mono",monospace;font-weight:500;text-align:right;white-space:nowrap;font-size:13px}
+.abits{display:flex;gap:3px;margin:8px 0;flex-wrap:wrap}.abits span{width:34px;height:36px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:6px;font:500 15px "IBM Plex Mono",monospace;background:var(--bg)}
 .abits .t{background:var(--inv);color:var(--invk)}.abits .x{background:var(--mint);color:var(--mk)}
-.log{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.log span{font:600 12px "JetBrains Mono",monospace;padding:3px 6px;border-radius:5px;border:1px solid var(--line)}
-.stat{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;margin-top:8px}.stat b{font-family:"JetBrains Mono",monospace}
-select{min-height:44px;font:16px Inter,"PingFang SC",sans-serif;border:1.5px solid var(--ink);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
-input[type=text]{min-height:44px;font:16px "JetBrains Mono",monospace;border:1.5px solid var(--ink);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);width:7.5em}
+.log{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.log span{font:500 13px "IBM Plex Mono",monospace;padding:3px 6px;border-radius:5px;border:1px solid var(--line)}
+.stat{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;margin-top:8px}.stat b{font-family:"IBM Plex Mono",monospace}
+select{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans-serif;border:1.5px solid var(--ink);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
+input[type=text]{min-height:44px;font:16px "IBM Plex Mono",monospace;border:1.5px solid var(--ink);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);width:7.5em}
 </style>
 <section class="band alt" id="cache"><div class="wrap">
 <div class="sec">
@@ -356,9 +357,9 @@ input[type=text]{min-height:44px;font:16px "JetBrains Mono",monospace;border:1.5
 .cores{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.cores i{height:38px;border-radius:6px;background:var(--mint);border:1px solid var(--mk)}
 .sms{display:grid;grid-template-columns:repeat(16,1fr);gap:2px}.sms i{aspect-ratio:1;border-radius:2px;background:var(--inv)}
 .bar{margin-top:8px;border-radius:6px;padding:4px 8px;font-size:13px;text-align:center;border:1px solid var(--line);background:var(--soft)}
-.link{display:grid;place-items:center;font-weight:600;font-size:14px;text-align:center}.link span{display:block;border-top:4px double var(--ink);padding-top:4px;min-width:90px}
-.bw div{display:grid;grid-template-columns:11em minmax(0,1fr) 5.5em 6em;gap:8px;align-items:center;font-size:14px;margin:4px 0}.bw i{display:block;height:16px;background:var(--mint);border:1px solid var(--mk);border-radius:4px}.bw b{font:600 13px "JetBrains Mono",monospace;text-align:right;white-space:nowrap}
-input[type=range]{width:100%;accent-color:#0b0b0b;min-height:44px}
+.link{display:grid;place-items:center;font-weight:500;font-size:14px;text-align:center}.link span{display:block;border-top:4px double var(--ink);padding-top:4px;min-width:90px}
+.bw div{display:grid;grid-template-columns:11em minmax(0,1fr) 5.5em 6em;gap:8px;align-items:center;font-size:14px;margin:4px 0}.bw i{display:block;height:16px;background:var(--mint);border:1px solid var(--mk);border-radius:4px}.bw b{font:500 13px "IBM Plex Mono",monospace;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--mint);min-height:44px}
 @media(max-width:600px){.bw div{grid-template-columns:minmax(0,1fr) 4.5em 5.5em}.bw i{display:none}}
 </style>
 <section class="band" id="xpu"><div class="wrap">
@@ -388,8 +389,8 @@ input[type=range]{width:100%;accent-color:#0b0b0b;min-height:44px}
 
 <style>
 .vmg{display:grid;gap:14px}@media(min-width:760px){.vmg{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}}
-.pt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.pt div{font:500 12.5px "JetBrains Mono",monospace;padding:3px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);white-space:nowrap}
-.pt .inv{color:var(--mute)}.frm div{font:500 13px "JetBrains Mono",monospace;padding:8px;border:1.5px solid var(--ink);border-radius:7px;background:var(--bg);margin-bottom:4px}
+.pt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.pt div{font:500 13px "IBM Plex Mono",monospace;padding:3px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);white-space:nowrap}
+.pt .inv{color:var(--mute)}.frm div{font:500 13px "IBM Plex Mono",monospace;padding:8px;border:1.5px solid var(--ink);border-radius:7px;background:var(--bg);margin-bottom:4px}
 .vst{margin:0;padding-left:1.2em;font-size:14px}.vst li{margin:3px 0}
 </style>
 <section class="band alt" id="vm"><div class="wrap">
@@ -424,13 +425,13 @@ input[type=range]{width:100%;accent-color:#0b0b0b;min-height:44px}
 <style>
 .tl{border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
 .tl .hd,.tl .st{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
-.tl .hd div{padding:8px;font-weight:600;font-size:14px;border-bottom:1.5px solid var(--ink);border-left:1px solid var(--line)}
-.tl .st div{padding:6px 8px;font-size:13.5px;border-left:1px solid var(--line);min-height:12px}.tl .st div:not(:empty){font-family:"JetBrains Mono","PingFang SC",monospace;font-size:12.5px}
+.tl .hd div{padding:8px;font-weight:500;font-size:14px;border-bottom:1.5px solid var(--ink);border-left:1px solid var(--line)}
+.tl .st div{padding:6px 8px;font-size:14px;border-left:1px solid var(--line);min-height:12px}.tl .st div:not(:empty){font-family:"IBM Plex Mono","PingFang SC",monospace;font-size:13px}
 .tl .st.fut{opacity:.3}.tl .st.now div:not(:empty){background:var(--mint);color:var(--mk)}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.expl{margin-top:10px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--ink);background:var(--bg);font-size:15px}
 .th{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:10px}
-.tcard{border:1.5px solid var(--ink);border-radius:10px;padding:10px;background:var(--bg)}.tcard ol{margin:6px 0;padding-left:1.4em;font:500 13px/1.7 "JetBrains Mono",monospace}
-.big{font:700 clamp(36px,6vw,54px)/1 "Space Grotesk",sans-serif;text-align:center}
+.tcard{border:1.5px solid var(--ink);border-radius:10px;padding:10px;background:var(--bg)}.tcard ol{margin:6px 0;padding-left:1.4em;font:500 13px/1.7 "IBM Plex Mono",monospace}
+.big{font:500 clamp(36px,6vw,54px)/1 "Familjen Grotesk",sans-serif;text-align:center}
 </style>
 <section class="band" id="proc"><div class="wrap">
 <div class="sec">
@@ -471,7 +472,7 @@ input[type=range]{width:100%;accent-color:#0b0b0b;min-height:44px}
 <style>
 .lay2{display:grid;gap:4px}.lay2 div{padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:14px;display:flex;justify-content:space-between;gap:8px}.lay2 div small{color:var(--mute);white-space:nowrap}
 .lay2 .k{border-left:4px solid var(--ink)}
-.fdt{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:10px}.fdt div{border:1.5px solid var(--ink);border-radius:9px;padding:8px;font-size:13.5px;background:var(--bg)}.fdt b{display:block;margin-bottom:4px}
+.fdt{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:10px}.fdt div{border:1.5px solid var(--ink);border-radius:9px;padding:8px;font-size:14px;background:var(--bg)}.fdt b{display:block;margin-bottom:4px}
 </style>
 <section class="band alt" id="io"><div class="wrap">
 <div class="sec">
@@ -786,7 +787,7 @@ lastA=a;lastR={off,idx,tag,way,hit,why};log.push({a,hit});if(log.length>40)log.s
 };
 const draw=()=>{
 const tb=8-2-ib();
-if(lastA!==null){const b=bin(lastA,8);$('caBits').innerHTML=`<div class="abits">${b.split('').map((c,k)=>`<span class="${k<tb?'t':k<8-2?'x':''}">${c}</span>`).join('')}</div><p class="note">地址 ${lastA} = tag <b>${b.slice(0,tb)}</b> · index <b>${b.slice(tb,6)||'无'}</b> · offset <b>${b.slice(6)}</b>（黑底 tag，绿底 index，白底 offset）</p>`}
+if(lastA!==null){const b=bin(lastA,8);$('caBits').innerHTML=`<div class="abits">${b.split('').map((c,k)=>`<span class="${k<tb?'t':k<8-2?'x':''}">${c}</span>`).join('')}</div><p class="note">地址 ${lastA} = tag <b>${b.slice(0,tb)}</b> · index <b>${b.slice(tb,6)||'无'}</b> · offset <b>${b.slice(6)}</b>（黑底 tag，蓝底 index，白底 offset）</p>`}
 else $('caBits').innerHTML='<p class="note">8 位地址 = tag | index | offset（offset 固定 2 位，因为一块 4 字节）。</p>';
 let h='<tr><th>组</th>'+r(0,W).map(k=>`<th>路 ${k}：V · tag · 内容</th>`).join('')+'</tr>';
 sets.forEach((s,i)=>{h+=`<tr><td class="mono">${i}</td>`+s.map((x,k)=>{const c=lastR&&lastR.idx===i&&lastR.way===k?(lastR.hit?'cur':'miss'):'';const base=(x.tag*S+i)*4;return `<td class="mono ${c}">${x.v?`1 · ${bin(x.tag,tb)} · M[${base}–${base+3}]`:'0 · 空'}</td>`}).join('')+'</tr>'});
@@ -848,8 +849,8 @@ fr[pfn].lru=t;const pa=(pfn<<4)|off;last.pfn=pfn;last.pa=pa;
 st.push(`物理地址 = PFN ${pfn} 拼上偏移 ${off} = 0x${pa.toString(16).toUpperCase().padStart(2,'0')}（二进制 ${bin(pfn,2)} ${bin(off,4)}）`);
 };
 const draw=()=>{
-if(last){const b=bin(last.va,8);$('vmBits').innerHTML=`<div class="abits">${b.split('').map((c,i)=>`<span class="${i<4?'t':''}">${c}</span>`).join('')}<span style="border:0;width:auto;padding:0 6px">→</span>${bin(last.pfn,2).split('').map(c=>`<span class="x">${c}</span>`).join('')}${b.slice(4).split('').map(c=>`<span>${c}</span>`).join('')}</div><p class="note">黑底 VPN 被翻译成绿底 PFN，白底偏移原样保留</p>`}else $('vmBits').innerHTML='';
-$('vmSeq').innerHTML='预设序列：'+SEQ.map((a,i)=>`<span class="mono" style="${i===k?'text-decoration:underline;font-weight:600':''}">0x${a.toString(16).toUpperCase()}</span>`).join(' ');
+if(last){const b=bin(last.va,8);$('vmBits').innerHTML=`<div class="abits">${b.split('').map((c,i)=>`<span class="${i<4?'t':''}">${c}</span>`).join('')}<span style="border:0;width:auto;padding:0 6px">→</span>${bin(last.pfn,2).split('').map(c=>`<span class="x">${c}</span>`).join('')}${b.slice(4).split('').map(c=>`<span>${c}</span>`).join('')}</div><p class="note">黑底 VPN 被翻译成蓝底 PFN，白底偏移原样保留</p>`}else $('vmBits').innerHTML='';
+$('vmSeq').innerHTML='预设序列：'+SEQ.map((a,i)=>`<span class="mono" style="${i===k?'text-decoration:underline;font-weight:500':''}">0x${a.toString(16).toUpperCase()}</span>`).join(' ');
 $('vmSt').innerHTML=st.map(x=>`<li>${x}</li>`).join('');
 $('vmStat').innerHTML=`<span>TLB 命中 <b>${stat.th}</b></span><span>TLB 未命中 <b>${stat.tm}</b></span><span>缺页 <b>${stat.pf}</b></span>`;
 $('vmTLB').innerHTML=[0,1].map(i=>{const e=tlb[i];return e?`<div class="${last&&e.vpn===last.vpn?'cur':''}">VPN ${e.vpn} → PFN ${e.pfn}</div>`:'<div style="color:var(--mute)">空</div>'}).join('');

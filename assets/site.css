@@ -1,5 +1,5 @@
 /* ainote site layer, built on tasteskill 2.5 (github.com/Leonxlnx/taste-skill).
-   Dealt with its own scripts: kind software, palette white-link-blue ("Sheet and biro"), type familjen
+   Type dealt with its own scripts (familjen); the palette is ainote's own mint, kept by choice over the dealt white-link-blue. Kind software, type familjen
    (Familjen Grotesk + IBM Plex Mono), radius soft, buttons arrow, rhythm space, mark stack.
    Adapted for study notes, on purpose: notes stay under the interactive models, sections keep their
    natural height, the sidebar table of contents marks the current section, Chinese headings are set a
@@ -9,19 +9,19 @@
 
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#ffffff,#111111);
-  --soft:light-dark(#f4f4f4,#1c1c1d);
-  --ink:light-dark(#111111,#f5f5f5);
-  --mute:light-dark(#6b6b6b,#9a9a9a);
-  --line:light-dark(rgba(17,17,17,.13),rgba(255,255,255,.13));
-  --line-strong:light-dark(rgba(17,17,17,.3),rgba(255,255,255,.32));
-  --mint:light-dark(#1a4be0,#7a95ff);          /* the one accent: actions, state in a model, focus */
-  --mk:light-dark(#ffffff,#111111);            /* text on the accent */
-  --tint:light-dark(#e9eefc,#1b2342);          /* a quiet step of the accent for soft state */
-  --field:light-dark(#111111,#1c1c1d);         /* the dark first screen and the closing band */
-  --fink:#ffffff;
-  --inv:light-dark(#111111,#f5f5f5);
-  --invk:light-dark(#ffffff,#111111);
+  --bg:light-dark(#ffffff,#0b0b0b);
+  --soft:light-dark(#f5f5f4,#141414);
+  --ink:light-dark(#0b0b0b,#ececec);
+  --mute:light-dark(#585858,#a0a0a0);
+  --line:light-dark(#e1e1e1,#2a2a2a);
+  --line-strong:light-dark(rgba(11,11,11,.32),rgba(255,255,255,.32));
+  --mint:#b8f5d0;                              /* the one accent: selected state in a model, the first screen */
+  --mk:#0b0b0b;                                /* text and edges on the mint */
+  --tint:light-dark(#e3f9ec,#173323);          /* a quiet step of the mint for soft state */
+  --field:light-dark(#b8f5d0,#0b0b0b);         /* the first screen and the closing band */
+  --fink:light-dark(#0b0b0b,#b8f5d0);
+  --inv:light-dark(#0b0b0b,#ececec);
+  --invk:light-dark(#ffffff,#0b0b0b);
   --font-text:"Familjen Grotesk","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
   --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,"PingFang SC",monospace;
   --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--s-6:32px;--s-7:48px;--s-8:64px;--s-9:96px;
@@ -56,54 +56,49 @@ table th{font-weight:500}
 
 /* one control look, one filled primary, one selected state */
 .btn{min-height:44px;padding:0 var(--s-4);border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);border-radius:var(--r-btn);font:500 15px/1.2 var(--font-text);transition:background-color var(--m-out) var(--ease),border-color var(--m-out) var(--ease),transform var(--m-out) var(--ease)}
-.btn.pri{background:var(--mint);color:var(--mk);border-color:var(--mint)}
+.btn.pri{background:var(--mint);color:var(--mk);border-color:var(--mk)}
 .btn.on{background:var(--inv);color:var(--invk);border-color:var(--inv)}
 .btn:active:not(:disabled){transform:translateY(1px) scale(.985);transition-duration:var(--m-press)}
 .bit{border-radius:var(--r-sm);border:1px solid var(--line-strong);font-family:var(--font-mono);font-weight:500;transition:background-color var(--m-out) var(--ease),transform var(--m-out) var(--ease),border-color var(--m-out) var(--ease)}
-.bit.on{background:var(--mint);color:var(--mk);border-color:var(--mint)}
+.bit.on{background:var(--mint);color:var(--mk);border-color:var(--mk)}
 .bit:active{transform:translateY(1px) scale(.985);transition-duration:var(--m-press)}
 @media (hover:hover) and (pointer:fine){
   .btn:not(:disabled):hover{background:color-mix(in oklab,var(--ink) 6%,var(--bg));border-color:var(--ink);transform:translateY(-1px);transition-duration:var(--m-in)}
-  .btn.pri:not(:disabled):hover{background:color-mix(in oklab,var(--mint) 86%,var(--ink));border-color:color-mix(in oklab,var(--mint) 86%,var(--ink))}
+  .btn.pri:not(:disabled):hover{background:color-mix(in oklab,var(--mint) 80%,#0b0b0b);border-color:var(--mk)}
   .btn.on:not(:disabled):hover{background:color-mix(in oklab,var(--inv) 86%,var(--bg))}
   .bit:hover{transform:translateY(-1px);border-color:var(--ink)}
 }
 html .cur{background:var(--mint)!important;color:var(--mk)!important}
 html .miss{background:var(--inv)!important;color:var(--invk)!important}
-:where(a,button,select,input,[tabindex]):focus-visible{outline:2px solid var(--mint)!important;outline-offset:2px!important}
+:where(a,button,select,input,[tabindex]):focus-visible{outline:2px solid var(--ink)!important;outline-offset:2px!important}
 html select,html input[type=text]{border:1px solid var(--line-strong);border-radius:var(--r-sm);font-family:var(--font-text);transition:border-color 140ms var(--ease),box-shadow 140ms var(--ease)}
-html select:focus,html input[type=text]:focus{border-color:var(--mint);box-shadow:0 0 0 3px color-mix(in oklab,var(--mint) 22%,transparent)}
-html input[type=range]{accent-color:var(--mint)}
+html select:focus,html input[type=text]:focus{border-color:var(--ink);box-shadow:0 0 0 3px var(--tint)}
+html input[type=range]{accent-color:var(--ink)}
 
 /* links in running text: a hairline at rest, an ink line drawn left to right on hover */
 section a:not([class]),.rc a,.lk a{color:inherit;text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat,linear-gradient(var(--line-strong),var(--line-strong)) 0 100%/100% 1px no-repeat;padding-bottom:1px;transition:background-size var(--m-out) var(--ease)}
 @media (hover:hover){section a:not([class]):hover,.rc a:hover,.lk a:hover{background-size:100% 1px,100% 1px;transition-duration:var(--m-in)}}
 
-/* the first screen: dark ground, white type, the layer stack as linked rows */
+/* the first screen: the mint field, ink type, the layer stack as linked rows that invert on hover */
 html .hero,html .top{background:var(--field);color:var(--fink)}
-html .hero p,html .top p{color:rgba(255,255,255,.76)}
-html .hero h1 .tag,html .hero .tag{color:rgba(255,255,255,.7);border-color:rgba(255,255,255,.3)}
-html .facts div{border-top:1px solid rgba(255,255,255,.28)}
+html .hero p,html .top p{color:var(--fink)}
+html .facts div{border-top:1.5px solid var(--fink)}
 html .facts b{font-weight:500;letter-spacing:-.03em}
-html .facts span{color:rgba(255,255,255,.66)}
-html .slab{background:rgba(255,255,255,.045);color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:var(--r-sm);transition:transform 180ms var(--ease),background-color 180ms var(--ease),border-color 180ms var(--ease),color 180ms var(--ease)}
+html .slab{background:light-dark(#fff,#141414);color:var(--ink);border:1.5px solid var(--fink);border-radius:var(--r-sm);transition:transform 180ms var(--ease),background-color 180ms var(--ease),color 180ms var(--ease)}
 html .slab b{font-weight:500}
-html .slab span{opacity:.62}
-html .slab i{font-weight:500;border:1px solid rgba(255,255,255,.3)}
-@media (hover:hover) and (pointer:fine){html .slab:hover{background:#fff;color:#111;border-color:#fff;transform:translateY(-2px)}}
-html .slab:focus-visible{background:#fff;color:#111;transform:none}
-html .stackcap{color:rgba(255,255,255,.6)}
+html .slab span{opacity:.75}
+html .slab i{font-weight:500}
+@media (hover:hover) and (pointer:fine){html .slab:hover{background:var(--inv);color:var(--invk);transform:translateY(-2px)}}
+html .slab:focus-visible{background:var(--inv);color:var(--invk);transform:none}
 
-/* closing band: the same dark ground */
+/* closing band: the same mint field */
 html .recap{background:var(--field);color:var(--fink)}
-html .recap>.wrap>p{color:rgba(255,255,255,.76)}
-html .recap .src{color:rgba(255,255,255,.55)}
-html .recap .panel,html .rc div{background:var(--bg);color:var(--ink);border:1px solid transparent;border-radius:var(--r-md)}
+html .recap .panel,html .rc div{background:light-dark(#fff,#141414);color:var(--ink);border:1.5px solid var(--fink);border-radius:var(--r-md)}
 
 /* soft state inside models uses the tint, strong state the accent */
 html .wv .hi{background:var(--tint)}
-html .wv .e::after{color:var(--ink)}
-html .toks span,html .sd span,html .dom div,html .lk div,html .fdt div,html .gpus div,html .tcard,html .chip,html .fa,html .la div{border-width:1px;border-color:var(--line-strong);border-radius:var(--r-sm)}
+html .wv .e::after{color:var(--mk)}
+html .toks span,html .sd span,html .dom div,html .lk div,html .fdt div,html .gpus div,html .tcard,html .chip,html .fa,html .la div{border-radius:var(--r-sm)}
 
 /* linked cards lift, nothing tilts or glides */
 html a.card{transition:transform 180ms var(--ease),border-color 180ms var(--ease),box-shadow 180ms var(--ease)}

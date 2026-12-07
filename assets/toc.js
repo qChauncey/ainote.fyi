@@ -25,16 +25,16 @@
 .toc-ct:hover{background:var(--soft)}
 .toc-ch.here .toc-ct{background:var(--inv);color:var(--invk)}
 .toc ol{list-style:none;margin:6px 0 0 8px;padding:0 0 0 10px;border-left:1px solid var(--line)}
-.toc ol a{display:block;padding:5px 8px;border-radius:0 6px 6px 0;transition:background-color 120ms,color 120ms;color:var(--mute);text-decoration:none}
+.toc ol a{display:block;padding:5px 8px;border-radius:7px;transition:background-color 120ms,color 120ms;color:var(--mute);text-decoration:none}
 .toc ol a:hover{background:var(--soft);color:var(--ink)}
-.toc ol a[aria-current]{color:var(--ink);font-weight:500;background:var(--soft);box-shadow:inset 2px 0 0 var(--mint)}
+.toc ol a[aria-current]{background:var(--mint);color:#0b0b0b;font-weight:500}
 .toc a:focus-visible,.toc-btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .toc-btn,.toc-bd{display:none}
 @media(min-width:1100px){body.has-toc{padding-left:252px}}
 @media(max-width:1099px){
 .toc{width:min(300px,86vw);transform:translateX(-105%);transition:transform .2s ease}
 body.toc-open .toc{transform:none}
-.toc-btn{display:block;position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:21;min-height:44px;padding:0 18px;border-radius:var(--r-btn,8px);border:1px solid var(--mint);background:var(--mint);color:var(--mk);font:500 15px "Familjen Grotesk","PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;box-shadow:0 8px 20px rgba(17,17,17,.18)}
+.toc-btn{display:block;position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:21;min-height:44px;padding:0 18px;border-radius:var(--r-btn,8px);border:1.5px solid #0b0b0b;background:#b8f5d0;color:#0b0b0b;font:500 15px "Familjen Grotesk","PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;box-shadow:0 2px 0 #0b0b0b}
 body.toc-open .toc-bd{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:19}}
 @media (prefers-reduced-motion:reduce){.toc{transition:none}}`;
   document.head.appendChild(st);

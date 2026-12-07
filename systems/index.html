@@ -14,7 +14,7 @@
 /* VOICE everyday study: one student's review atlas, exact and calm
    IDEA a chip cross-section: the computer as stacked layers, each floor built from the one below
    PICTURE the layer stack in the first screen; every section below is a working model of one layer
-   COLOUR dealt by tasteskill: white-link-blue (white, near-black ink, one blue accent), dark first screen; see /assets/site.css
+   COLOUR white and black plus one mint field; at night black with mint ink; see /assets/site.css
    TYPE Familjen Grotesk + IBM Plex Mono (dealt by tasteskill), system CJK fallback
    LAYOUT title over a full-width layer stack; sections = text left, live model right; phone stacks */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#ececec);--mute:light-dark(#585858,#a0a0a0);--line:light-dark(#e1e1e1,#2a2a2a);--soft:light-dark(#f5f5f4,#141414);--mint:#b8f5d0;--mk:#0b0b0b;--field:light-dark(#b8f5d0,#0b0b0b);--fink:light-dark(#0b0b0b,#b8f5d0);--inv:light-dark(#0b0b0b,#ececec);--invk:light-dark(#fff,#0b0b0b)}
@@ -787,7 +787,7 @@ lastA=a;lastR={off,idx,tag,way,hit,why};log.push({a,hit});if(log.length>40)log.s
 };
 const draw=()=>{
 const tb=8-2-ib();
-if(lastA!==null){const b=bin(lastA,8);$('caBits').innerHTML=`<div class="abits">${b.split('').map((c,k)=>`<span class="${k<tb?'t':k<8-2?'x':''}">${c}</span>`).join('')}</div><p class="note">地址 ${lastA} = tag <b>${b.slice(0,tb)}</b> · index <b>${b.slice(tb,6)||'无'}</b> · offset <b>${b.slice(6)}</b>（黑底 tag，蓝底 index，白底 offset）</p>`}
+if(lastA!==null){const b=bin(lastA,8);$('caBits').innerHTML=`<div class="abits">${b.split('').map((c,k)=>`<span class="${k<tb?'t':k<8-2?'x':''}">${c}</span>`).join('')}</div><p class="note">地址 ${lastA} = tag <b>${b.slice(0,tb)}</b> · index <b>${b.slice(tb,6)||'无'}</b> · offset <b>${b.slice(6)}</b>（黑底 tag，绿底 index，白底 offset）</p>`}
 else $('caBits').innerHTML='<p class="note">8 位地址 = tag | index | offset（offset 固定 2 位，因为一块 4 字节）。</p>';
 let h='<tr><th>组</th>'+r(0,W).map(k=>`<th>路 ${k}：V · tag · 内容</th>`).join('')+'</tr>';
 sets.forEach((s,i)=>{h+=`<tr><td class="mono">${i}</td>`+s.map((x,k)=>{const c=lastR&&lastR.idx===i&&lastR.way===k?(lastR.hit?'cur':'miss'):'';const base=(x.tag*S+i)*4;return `<td class="mono ${c}">${x.v?`1 · ${bin(x.tag,tb)} · M[${base}–${base+3}]`:'0 · 空'}</td>`}).join('')+'</tr>'});
@@ -849,7 +849,7 @@ fr[pfn].lru=t;const pa=(pfn<<4)|off;last.pfn=pfn;last.pa=pa;
 st.push(`物理地址 = PFN ${pfn} 拼上偏移 ${off} = 0x${pa.toString(16).toUpperCase().padStart(2,'0')}（二进制 ${bin(pfn,2)} ${bin(off,4)}）`);
 };
 const draw=()=>{
-if(last){const b=bin(last.va,8);$('vmBits').innerHTML=`<div class="abits">${b.split('').map((c,i)=>`<span class="${i<4?'t':''}">${c}</span>`).join('')}<span style="border:0;width:auto;padding:0 6px">→</span>${bin(last.pfn,2).split('').map(c=>`<span class="x">${c}</span>`).join('')}${b.slice(4).split('').map(c=>`<span>${c}</span>`).join('')}</div><p class="note">黑底 VPN 被翻译成蓝底 PFN，白底偏移原样保留</p>`}else $('vmBits').innerHTML='';
+if(last){const b=bin(last.va,8);$('vmBits').innerHTML=`<div class="abits">${b.split('').map((c,i)=>`<span class="${i<4?'t':''}">${c}</span>`).join('')}<span style="border:0;width:auto;padding:0 6px">→</span>${bin(last.pfn,2).split('').map(c=>`<span class="x">${c}</span>`).join('')}${b.slice(4).split('').map(c=>`<span>${c}</span>`).join('')}</div><p class="note">黑底 VPN 被翻译成绿底 PFN，白底偏移原样保留</p>`}else $('vmBits').innerHTML='';
 $('vmSeq').innerHTML='预设序列：'+SEQ.map((a,i)=>`<span class="mono" style="${i===k?'text-decoration:underline;font-weight:500':''}">0x${a.toString(16).toUpperCase()}</span>`).join(' ');
 $('vmSt').innerHTML=st.map(x=>`<li>${x}</li>`).join('');
 $('vmStat').innerHTML=`<span>TLB 命中 <b>${stat.th}</b></span><span>TLB 未命中 <b>${stat.tm}</b></span><span>缺页 <b>${stat.pf}</b></span>`;

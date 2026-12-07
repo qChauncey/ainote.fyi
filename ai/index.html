@@ -14,7 +14,7 @@
 /* VOICE everyday study: the second chapter of the same notebook, exact and calm
    IDEA the model as a stack of layers a token climbs through, same cross-section as the systems chapter
    PICTURE the layer stack in the first screen; every section below is a working model of one layer
-   COLOUR dealt by tasteskill: white-link-blue (white, near-black ink, one blue accent), dark first screen; see /assets/site.css
+   COLOUR white and black plus one mint field; at night black with mint ink; see /assets/site.css
    TYPE Familjen Grotesk + IBM Plex Mono (dealt by tasteskill), system CJK fallback
    LAYOUT title over a full-width layer stack; sections = text left, live model right; phone stacks */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#ececec);--mute:light-dark(#585858,#a0a0a0);--line:light-dark(#e1e1e1,#2a2a2a);--soft:light-dark(#f5f5f4,#141414);--mint:#b8f5d0;--mk:#0b0b0b;--field:light-dark(#b8f5d0,#0b0b0b);--fink:light-dark(#0b0b0b,#b8f5d0);--inv:light-dark(#0b0b0b,#ececec);--invk:light-dark(#fff,#0b0b0b)}
@@ -219,7 +219,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 <p style="margin-bottom:6px">玩具版：96 块历史（1,536 个 token），当前 Query 在最后一块。颜色越深，索引分支打的分越高。</p>
 <div class="sl"><label for="spK">选几块 k</label><input type="range" id="spK" min="2" max="24" step="1" value="8"><output id="spKv"></output></div>
 <div class="blk" id="spG" aria-hidden="true"></div>
-<div class="row"><button class="btn" id="spR">换一个问题</button><span class="note">蓝色 = 选中；黑底 = 第一块和本地块（总是选中）</span></div>
+<div class="row"><button class="btn" id="spR">换一个问题</button><span class="note">绿色 = 选中；黑底 = 第一块和本地块（总是选中）</span></div>
 <div class="stat" id="spS"></div>
 <div class="la">
 <div><b>第 n−2 层</b>索引分支算出第 n 层要的块编号</div>
@@ -345,7 +345,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 <div class="sl"><label for="ppM">微批次数</label><input type="range" id="ppM" min="1" max="16" step="1" value="4"><output id="ppMv"></output></div>
 <div class="scroll" style="margin-top:10px"><div class="pp" id="ppG"></div></div>
 <div class="stat" id="ppS"></div>
-<p class="note">蓝色 = 前向，黑底 = 反向，虚线空格 = 气泡。这里画的是最简单的 GPipe 排法，气泡比例 = (段数 − 1) / (微批次数 + 段数 − 1)。1F1B 的气泡比例相同，但更早开始反向，可以更快释放激活显存；交错式（M4 采用）再把每段拆成几个虚拟段，气泡更小。</p>
+<p class="note">绿色 = 前向，黑底 = 反向，虚线空格 = 气泡。这里画的是最简单的 GPipe 排法，气泡比例 = (段数 − 1) / (微批次数 + 段数 − 1)。1F1B 的气泡比例相同，但更早开始反向，可以更快释放激活显存；交错式（M4 采用）再把每段拆成几个虚拟段，气泡更小。</p>
 </div>
 </div></section>
 

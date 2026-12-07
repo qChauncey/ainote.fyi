@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>计算机系统全景 · ainote</title>
-<meta name="description" content="从晶体管、逻辑门到 CPU、内存、虚拟内存、进程线程、文件 I/O 与网络的互动复习页（CIT 591 / 593 / 595）。">
+<meta name="description" content="从晶体管、逻辑门到 CPU、内存、虚拟内存、进程线程、文件 I/O 与网络的互动笔记。">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/assets/toc.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,11 +47,11 @@ ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
 .hero{background:var(--field);color:var(--fink)}
 .hero p{font-size:17px;max-width:62ch}
 .stack{display:grid;gap:6px;margin-top:26px}
-.slab{--m:calc((12 - var(--i)) * 1.6%);margin-inline:var(--m);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto;gap:12px;align-items:center;min-height:42px;padding:6px 14px;border:1.5px solid var(--fink);border-radius:9px;background:light-dark(#fff,#141414);color:var(--ink);text-decoration:none;transition:transform .15s}
+.slab{--m:calc((4 - var(--i)) * 3%);margin-inline:var(--m);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto;gap:12px;align-items:center;min-height:42px;padding:6px 14px;border:1.5px solid var(--fink);border-radius:9px;background:light-dark(#fff,#141414);color:var(--ink);text-decoration:none;transition:transform .15s}
 .slab:hover,.slab:focus-visible{background:var(--inv);color:var(--invk);transform:translateX(4px)}
 .slab b{font:500 16px "Familjen Grotesk","PingFang SC",sans-serif}.slab span{font-size:14px;opacity:.8}.slab i{font:500 13px "Familjen Grotesk",sans-serif;font-style:normal;border:1.5px solid currentColor;border-radius:99px;padding:0 8px;white-space:nowrap}
 .stackcap{display:flex;justify-content:space-between;font-size:14px;margin:8px 0 0}
-@media(max-width:640px){.slab{--m:calc((12 - var(--i)) * .7%);grid-template-columns:minmax(0,1fr) auto}.slab span{display:none}}
+@media(max-width:640px){.slab{--m:calc((4 - var(--i)) * 1.2%);grid-template-columns:minmax(0,1fr) auto}.slab span{display:none}}
 .nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
 .nav a{flex:none;font-size:14px;color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:8px;border:1px solid var(--line)}.nav a:hover{background:var(--mint);color:var(--mk)}
 @media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
@@ -59,24 +59,18 @@ ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
 <header class="band hero"><div class="wrap">
 <p style="margin:0 0 18px"><a href="/" style="color:inherit;font-weight:500;text-decoration:none">← ainote</a></p>
 <h1>从逻辑门到硬盘：<br>一台计算机是怎么一层层搭起来的</h1>
-<p>CIT 5910、5930、5950 的复习图谱。每一层都只用下一层提供的东西来搭建。点任意一层，跳到它的可操作模型：拨开关、单步执行、看数据怎么流动。</p>
-<nav class="stack" aria-label="抽象层级">
-<a class="slab" style="--i:0" href="#net"><b>网络与 Socket</b><span>TCP 握手、send/recv、多线程服务器</span><i>595</i></a>
-<a class="slab" style="--i:1" href="#io"><b>文件与 I/O</b><span>系统调用、页缓存、DMA、中断</span><i>595</i></a>
-<a class="slab" style="--i:2" href="#proc"><b>进程与线程</b><span>fork / exec / wait、信号、竞态、锁</span><i>595</i></a>
-<a class="slab" style="--i:3" href="#vm"><b>虚拟内存</b><span>页表、TLB、缺页、页面置换</span><i>595</i></a>
-<a class="slab" style="--i:4" href="#xpu"><b>CPU、GPU 与总线</b><span>带宽、PCIe、统一内存</span><i>延伸</i></a>
-<a class="slab" style="--i:5" href="#cache"><b>存储层级与缓存</b><span>局部性、tag / index / offset</span><i>593 · 595</i></a>
-<a class="slab" style="--i:6" href="#layout"><b>程序的内存布局</b><span>代码段、全局区、堆、栈</span><i>593 · 595</i></a>
-<a class="slab" style="--i:7" href="#translate"><b>高级语言 → 指令</b><span>Java 字节码、C、汇编、机器码</span><i>591 · 593</i></a>
-<a class="slab" style="--i:8" href="#lc4"><b>指令集与 CPU</b><span>LC4 取指、译码、执行、写回</span><i>593</i></a>
-<a class="slab" style="--i:9" href="#ram"><b>内存阵列</b><span>地址译码、字线、读写</span><i>593</i></a>
-<a class="slab" style="--i:10" href="#seq"><b>时序电路</b><span>时钟、锁存器、触发器、寄存器</span><i>593</i></a>
-<a class="slab" style="--i:11" href="#adder"><b>组合电路</b><span>全加器、补码、溢出</span><i>593</i></a>
-<a class="slab" style="--i:12" href="#gates"><b>晶体管与逻辑门</b><span>CMOS 开关、NAND 万能</span><i>593</i></a>
+<p>一台计算机由一层层抽象搭起来，每一层只用下一层提供的东西。本章分五个部分，从晶体管一直讲到网络。点任意一层，跳到那一部分：每节都有可以动手的模型，拨开关、单步执行、看数据怎么流动。</p>
+<nav class="stack" aria-label="本章结构">
+<a class="slab" style="--i:0" href="#p-io"><b>I/O 与互连</b><span>文件与 I/O · CPU、GPU 与总线 · 网络与 socket</span><i>5</i></a>
+<a class="slab" style="--i:1" href="#p-os"><b>进程与并发</b><span>进程与信号 · 线程与竞态</span><i>4</i></a>
+<a class="slab" style="--i:2" href="#p-mem"><b>内存</b><span>程序内存布局 · 缓存与存储层级 · 虚拟内存</span><i>3</i></a>
+<a class="slab" style="--i:3" href="#p-cpu"><b>处理器</b><span>内存阵列 · 指令执行：LC4 · 从源码到指令</span><i>2</i></a>
+<a class="slab" style="--i:4" href="#p-logic"><b>数字逻辑</b><span>晶体管与逻辑门 · 组合电路 · 时序电路</span><i>1</i></a>
 </nav>
 <p class="stackcap"><span>↑ 越往上越抽象</span><span>从最底层开始往上读 ↓</span></p>
 </div></header>
+
+<section class="part" id="p-logic" aria-labelledby="p-logic-h"><div class="wrap"><span class="pn" aria-hidden="true">1</span><div><h2 id="p-logic-h">数字逻辑</h2><p>从开关到能记住一位的电路：门负责计算，触发器负责记忆。</p><ol><li><a href="#gates">晶体管与逻辑门</a></li><li><a href="#adder">组合电路</a></li><li><a href="#seq">时序电路</a></li></ol></div></div></section>
 
 <style>
 .gates{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
@@ -89,7 +83,7 @@ ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
 </style>
 <section class="band" id="gates"><div class="wrap sec">
 <div>
-<h2>晶体管与逻辑门<span class="tag">593</span></h2>
+<h2>晶体管与逻辑门</h2>
 <p>晶体管本质上是一个<b>电控开关</b>：栅极电压决定源极和漏极之间通不通。CMOS 工艺用两种互补的晶体管：</p>
 <ul class="pts">
 <li><b>NMOS</b>：栅极为 1 时导通，负责把输出拉到 GND（0）。</li>
@@ -118,7 +112,7 @@ ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
 </style>
 <section class="band alt" id="adder"><div class="wrap sec">
 <div>
-<h2>组合电路：全加器与补码<span class="tag">593</span></h2>
+<h2>组合电路：全加器与补码</h2>
 <p>组合电路的输出只取决于<b>当前输入</b>，没有记忆。一位全加器（Full Adder）有三个输入 a、b、进位 c<sub>in</sub>：</p>
 <ul class="pts">
 <li>和 S = a ⊕ b ⊕ c<sub>in</sub></li>
@@ -147,7 +141,7 @@ ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
 </style>
 <section class="band" id="seq"><div class="wrap sec">
 <div>
-<h2>时序电路：时钟、锁存器、触发器<span class="tag">593</span></h2>
+<h2>时序电路：时钟、锁存器、触发器</h2>
 <p>组合电路没有记忆。把门的输出反馈回输入（比如两个交叉连接的 NAND 组成 SR 锁存器），电路就能<b>保持状态</b>，这是"记忆"的起点。</p>
 <ul class="pts">
 <li><b>D 锁存器</b>（latch）是<b>电平敏感</b>的：时钟为 1 时透明，Q 实时跟着 D 变。</li>
@@ -164,6 +158,8 @@ ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
 </div>
 </div></section>
 
+<section class="part" id="p-cpu" aria-labelledby="p-cpu-h"><div class="wrap"><span class="pn" aria-hidden="true">2</span><div><h2 id="p-cpu-h">处理器</h2><p>内存阵列存下指令和数据，CPU 按取指、译码、执行一步步运行，编译器把高级语言翻译成这些指令。</p><ol><li><a href="#ram">内存阵列</a></li><li><a href="#lc4">指令执行：LC4</a></li><li><a href="#translate">从源码到指令</a></li></ol></div></div></section>
+
 <style>
 .ram{display:grid;gap:4px;margin-top:12px}
 .wl{display:grid;grid-template-columns:5.6em repeat(8,minmax(0,1fr)) 3.2em;gap:3px;align-items:center;padding:3px;border-radius:8px}
@@ -174,7 +170,7 @@ ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
 </style>
 <section class="band alt" id="ram"><div class="wrap sec">
 <div>
-<h2>内存阵列：地址如何选中一行<span class="tag">593</span></h2>
+<h2>内存阵列：地址如何选中一行</h2>
 <p>内存是一个巨大的二维阵列：每一行（一个"字"）由若干存储单元组成，每个单元存一个比特。</p>
 <ul class="pts">
 <li><b>地址译码器</b>（decoder）把 n 位地址变成 2<sup>n</sup> 根字线中的一根，只有被选中的那一行连到数据线上。</li>
@@ -215,7 +211,7 @@ ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
 <section class="band" id="lc4"><div class="wrap">
 <div class="sec" style="margin-bottom:20px">
 <div>
-<h2>指令集与 CPU：LC4 单步执行<span class="tag">593</span></h2>
+<h2>指令集与 CPU：LC4 单步执行</h2>
 <p>CPU 就是前面几层拼出来的：寄存器堆和 PC 是触发器，ALU 是加法器加多路选择器，内存是阵列，控制单元是一个根据 opcode 产生控制信号的组合电路。每条指令走完同一套流程：</p>
 <ul class="pts">
 <li><b>取指 Fetch</b>：用 PC 读指令存储器，得到 16 位指令放进 IR，PC ← PC+1。</li>
@@ -263,12 +259,12 @@ for (int i = 0; i &lt; 3; i++) sum += a[i];</pre>
 </style>
 <section class="band alt" id="translate"><div class="wrap sec">
 <div>
-<h2>高级语言如何落到指令<span class="tag">591 · 593</span></h2>
+<h2>高级语言如何落到指令</h2>
 <p>同一行 <code>sum += a[i];</code>，在不同层次长得完全不一样，但做的事情相同：算出 a[i] 的地址，读内存，相加，写回 sum。</p>
-<h3>Java 的路线（591）</h3>
+<h3>Java 的路线</h3>
 <div class="flow"><b>.java</b><span>→ javac →</span><b>.class 字节码</b><span>→</span><b>JVM 解释执行 / JIT 编译</b><span>→</span><b>机器指令</b></div>
 <p>字节码面向一台虚拟的<b>栈式机器</b>：操作数先压栈，指令再从栈顶取。所以同一个 .class 文件能在任何装了 JVM 的机器上运行。</p>
-<h3>C 的路线（593）</h3>
+<h3>C 的路线</h3>
 <div class="flow"><b>.c</b><span>→ 预处理 / 编译 →</span><b>.asm 汇编</b><span>→ 汇编器 →</span><b>.obj 目标文件</b><span>→ 链接 / 装入 →</span><b>内存中的指令</b></div>
 <p>C 直接编译成目标机器（这里是 LC4）的指令。局部变量放在栈帧里，用帧指针 R5 加偏移访问：按 LC4 调用约定，局部变量在 FP−1、FP−2…，参数从 FP+3 开始。</p>
 <p class="note">点下面任意一行或一个分组，四列中对应的部分会一起高亮。</p>
@@ -278,6 +274,8 @@ for (int i = 0; i &lt; 3; i++) sum += a[i];</pre>
 <div class="tr" id="trG"></div>
 </div>
 </div></section>
+
+<section class="part" id="p-mem" aria-labelledby="p-mem-h"><div class="wrap"><span class="pn" aria-hidden="true">3</span><div><h2 id="p-mem-h">内存</h2><p>程序怎样使用内存：栈与堆的布局、靠局部性加速的缓存、让每个进程独占地址空间的虚拟内存。</p><ol><li><a href="#layout">程序内存布局</a></li><li><a href="#cache">缓存与存储层级</a></li><li><a href="#vm">虚拟内存</a></li></ol></div></div></section>
 
 <style>
 .mem{display:flex;flex-direction:column;gap:4px;border:1.5px solid var(--ink);border-radius:12px;padding:8px;background:var(--bg);min-height:460px}
@@ -289,7 +287,7 @@ for (int i = 0; i &lt; 3; i++) sum += a[i];</pre>
 </style>
 <section class="band" id="layout"><div class="wrap sec">
 <div>
-<h2>程序的内存布局：栈与堆<span class="tag">593 · 595</span></h2>
+<h2>程序的内存布局：栈与堆</h2>
 <p>一个运行中的程序，地址空间从低到高大致分成几块：</p>
 <ul class="pts">
 <li><b>代码段 .text</b>：机器指令，只读。</li>
@@ -324,7 +322,7 @@ input[type=text]{min-height:44px;font:16px "IBM Plex Mono",monospace;border:1.5p
 <section class="band alt" id="cache"><div class="wrap">
 <div class="sec">
 <div>
-<h2>存储层级与缓存<span class="tag">593 · 595</span></h2>
+<h2>存储层级与缓存</h2>
 <p>越快的存储越小、越贵。缓存之所以有效，靠的是<b>局部性</b>：</p>
 <ul class="pts">
 <li><b>时间局部性</b>：刚用过的数据很可能马上再用（循环变量）。</li>
@@ -352,42 +350,6 @@ input[type=text]{min-height:44px;font:16px "IBM Plex Mono",monospace;border:1.5p
 </div></section>
 
 <style>
-.chips{display:grid;gap:12px}@media(min-width:620px){.chips{grid-template-columns:minmax(0,1fr) auto minmax(0,1.3fr)}}
-.chip{border:2px solid var(--ink);border-radius:12px;padding:10px;background:var(--bg)}.chip h3{margin:0 0 8px}
-.cores{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.cores i{height:38px;border-radius:6px;background:var(--mint);border:1px solid var(--mk)}
-.sms{display:grid;grid-template-columns:repeat(16,1fr);gap:2px}.sms i{aspect-ratio:1;border-radius:2px;background:var(--inv)}
-.bar{margin-top:8px;border-radius:6px;padding:4px 8px;font-size:13px;text-align:center;border:1px solid var(--line);background:var(--soft)}
-.link{display:grid;place-items:center;font-weight:500;font-size:14px;text-align:center}.link span{display:block;border-top:4px double var(--ink);padding-top:4px;min-width:90px}
-.bw div{display:grid;grid-template-columns:11em minmax(0,1fr) 5.5em 6em;gap:8px;align-items:center;font-size:14px;margin:4px 0}.bw i{display:block;height:16px;background:var(--mint);border:1px solid var(--mk);border-radius:4px}.bw b{font:500 13px "IBM Plex Mono",monospace;text-align:right;white-space:nowrap}
-input[type=range]{width:100%;accent-color:var(--mint);min-height:44px}
-@media(max-width:600px){.bw div{grid-template-columns:minmax(0,1fr) 4.5em 5.5em}.bw i{display:none}}
-</style>
-<section class="band" id="xpu"><div class="wrap">
-<div class="sec">
-<div>
-<h2>CPU、GPU 与总线：数据怎么在部件之间走<span class="tag">延伸</span></h2>
-<p>课上的 LC4 只有一个 CPU 和一块内存。真实机器里，部件之间靠<b>总线</b>连接，每条路的带宽差了好几个数量级。</p>
-<ul class="pts">
-<li><b>CPU</b> 核心少而强：大缓存、分支预测、乱序执行，目标是让<b>单个线程的延迟</b>最低。</li>
-<li><b>GPU</b> 核心多而简单：成千上万个 ALU，同一条指令同时作用于很多数据（SIMT，一组 32 个线程叫一个 warp），目标是<b>吞吐量</b>最高。</li>
-<li>独立显卡有自己的显存，CPU 和 GPU 之间的数据要通过 <b>PCIe</b> 传输，由 <b>DMA</b> 引擎直接在内存和显存之间搬运，不占用 CPU。</li>
-<li>Apple Silicon 是<b>统一内存</b>：CPU 和 GPU 共用同一块内存，省掉了 PCIe 这一跳。</li>
-</ul>
-</div>
-<div class="panel">
-<div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0" id="xpT">独立显卡 PC</h3><button class="btn" id="xpU">切换：统一内存</button></div>
-<div class="chips" id="xpC"></div>
-</div>
-</div>
-<div class="panel" style="margin-top:20px">
-<h3 style="margin-top:0">搬 <span id="bwV" class="mono"></span> 数据，每条路要多久</h3>
-<input type="range" id="bwS" min="0" max="5" step="0.01" value="3" aria-label="数据量（对数刻度）">
-<div class="bw" id="bwL"></div>
-<p class="note">带宽为典型峰值的约数（GB/s），实际吞吐通常更低。条形按对数刻度。</p>
-</div>
-</div></section>
-
-<style>
 .vmg{display:grid;gap:14px}@media(min-width:760px){.vmg{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}}
 .pt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.pt div{font:500 13px "IBM Plex Mono",monospace;padding:3px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);white-space:nowrap}
 .pt .inv{color:var(--mute)}.frm div{font:500 13px "IBM Plex Mono",monospace;padding:8px;border:1.5px solid var(--ink);border-radius:7px;background:var(--bg);margin-bottom:4px}
@@ -396,7 +358,7 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:44px}
 <section class="band alt" id="vm"><div class="wrap">
 <div class="sec">
 <div>
-<h2>虚拟内存：每个进程都以为自己独占内存<span class="tag">595</span></h2>
+<h2>虚拟内存：每个进程都以为自己独占内存</h2>
 <p>程序里用的都是<b>虚拟地址</b>。每次访存，硬件（MMU）都要把它翻译成<b>物理地址</b>：</p>
 <ul class="pts">
 <li>虚拟地址 = <b>虚拟页号 VPN</b> + <b>页内偏移</b>。偏移不变，只翻译页号。</li>
@@ -422,6 +384,8 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:44px}
 </div>
 </div></section>
 
+<section class="part" id="p-os" aria-labelledby="p-os-h"><div class="wrap"><span class="pn" aria-hidden="true">4</span><div><h2 id="p-os-h">进程与并发</h2><p>操作系统把一台机器分给许多程序：进程彼此隔离，线程共享内存，所以需要锁。</p><ol><li><a href="#proc">进程与信号</a></li><li><a href="#thread">线程与竞态</a></li></ol></div></div></section>
+
 <style>
 .tl{border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
 .tl .hd,.tl .st{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
@@ -436,8 +400,8 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:44px}
 <section class="band" id="proc"><div class="wrap">
 <div class="sec">
 <div>
-<h2>进程：fork、exec、wait 与信号<span class="tag">595</span></h2>
-<p>进程 = 正在运行的程序 + 它的地址空间、寄存器、打开的文件。penn-shredder 和 penn-sh 就是围绕这几个系统调用写的：</p>
+<h2>进程：fork、exec、wait 与信号</h2>
+<p>进程 = 正在运行的程序 + 它的地址空间、寄存器、打开的文件。一个最简单的 shell，就是围绕这几个系统调用写出来的：</p>
 <ul class="pts">
 <li><code>fork()</code> 复制出一个几乎一样的子进程。它调用一次、返回两次：子进程得到 0，父进程得到子进程的 pid。</li>
 <li><code>execve()</code> 把当前进程的代码和数据换成另一个程序，成功就不再返回。</li>
@@ -448,9 +412,12 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:44px}
 </div>
 <div class="panel" id="prT"></div>
 </div>
-<div class="sec" style="margin-top:36px">
+</div></section>
+
+<section class="band" id="thread"><div class="wrap">
+<div class="sec">
 <div>
-<h2>线程：共享内存带来的竞态<span class="tag">595</span></h2>
+<h2>线程：共享内存带来的竞态</h2>
 <p>同一进程的线程共享堆和全局变量，但各有自己的栈和寄存器。<code>counter++</code> 看起来是一步，在 CPU 上其实是三步：<b>读到寄存器 → 加 1 → 写回内存</b>。两个线程的这三步交错执行，就可能<b>丢失一次更新</b>。</p>
 <ul class="pts">
 <li><b>互斥锁</b>（mutex）保证同一时刻只有一个线程在临界区里。拿不到锁的线程会阻塞。</li>
@@ -469,6 +436,8 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:44px}
 </div>
 </div></section>
 
+<section class="part" id="p-io" aria-labelledby="p-io-h"><div class="wrap"><span class="pn" aria-hidden="true">5</span><div><h2 id="p-io-h">I/O 与互连</h2><p>数据怎样在内存、硬盘、显卡和网络之间移动：系统调用、DMA、总线带宽、TCP。</p><ol><li><a href="#io">文件与 I/O</a></li><li><a href="#xpu">CPU、GPU 与总线</a></li><li><a href="#net">网络与 socket</a></li></ol></div></div></section>
+
 <style>
 .lay2{display:grid;gap:4px}.lay2 div{padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:14px;display:flex;justify-content:space-between;gap:8px}.lay2 div small{color:var(--mute);white-space:nowrap}
 .lay2 .k{border-left:4px solid var(--ink)}
@@ -477,7 +446,7 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:44px}
 <section class="band alt" id="io"><div class="wrap">
 <div class="sec">
 <div>
-<h2>文件与 I/O：一次 read() 经过哪些层<span class="tag">595</span></h2>
+<h2>文件与 I/O：一次 read() 经过哪些层</h2>
 <p>从程序调用 <code>read()</code> 到数据回到缓冲区，要穿过用户态、内核、设备三个世界：</p>
 <ul class="pts">
 <li><b>系统调用</b>：用一条特殊指令陷入内核，切换到特权模式。LC4 的 TRAP 就是同一个思路：跳到 x8000 起的 OS 代码，R7 保存返回地址。</li>
@@ -503,10 +472,46 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:44px}
 </div>
 </div></section>
 
+<style>
+.chips{display:grid;gap:12px}@media(min-width:620px){.chips{grid-template-columns:minmax(0,1fr) auto minmax(0,1.3fr)}}
+.chip{border:2px solid var(--ink);border-radius:12px;padding:10px;background:var(--bg)}.chip h3{margin:0 0 8px}
+.cores{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.cores i{height:38px;border-radius:6px;background:var(--mint);border:1px solid var(--mk)}
+.sms{display:grid;grid-template-columns:repeat(16,1fr);gap:2px}.sms i{aspect-ratio:1;border-radius:2px;background:var(--inv)}
+.bar{margin-top:8px;border-radius:6px;padding:4px 8px;font-size:13px;text-align:center;border:1px solid var(--line);background:var(--soft)}
+.link{display:grid;place-items:center;font-weight:500;font-size:14px;text-align:center}.link span{display:block;border-top:4px double var(--ink);padding-top:4px;min-width:90px}
+.bw div{display:grid;grid-template-columns:11em minmax(0,1fr) 5.5em 6em;gap:8px;align-items:center;font-size:14px;margin:4px 0}.bw i{display:block;height:16px;background:var(--mint);border:1px solid var(--mk);border-radius:4px}.bw b{font:500 13px "IBM Plex Mono",monospace;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--mint);min-height:44px}
+@media(max-width:600px){.bw div{grid-template-columns:minmax(0,1fr) 4.5em 5.5em}.bw i{display:none}}
+</style>
+<section class="band" id="xpu"><div class="wrap">
+<div class="sec">
+<div>
+<h2>CPU、GPU 与总线：数据怎么在部件之间走</h2>
+<p>LC4 这样的教学机器只有一个 CPU 和一块内存。真实机器里，部件之间靠<b>总线</b>连接，每条路的带宽差了好几个数量级。</p>
+<ul class="pts">
+<li><b>CPU</b> 核心少而强：大缓存、分支预测、乱序执行，目标是让<b>单个线程的延迟</b>最低。</li>
+<li><b>GPU</b> 核心多而简单：成千上万个 ALU，同一条指令同时作用于很多数据（SIMT，一组 32 个线程叫一个 warp），目标是<b>吞吐量</b>最高。</li>
+<li>独立显卡有自己的显存，CPU 和 GPU 之间的数据要通过 <b>PCIe</b> 传输，由 <b>DMA</b> 引擎直接在内存和显存之间搬运，不占用 CPU。</li>
+<li>Apple Silicon 是<b>统一内存</b>：CPU 和 GPU 共用同一块内存，省掉了 PCIe 这一跳。</li>
+</ul>
+</div>
+<div class="panel">
+<div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0" id="xpT">独立显卡 PC</h3><button class="btn" id="xpU">切换：统一内存</button></div>
+<div class="chips" id="xpC"></div>
+</div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3 style="margin-top:0">搬 <span id="bwV" class="mono"></span> 数据，每条路要多久</h3>
+<input type="range" id="bwS" min="0" max="5" step="0.01" value="3" aria-label="数据量（对数刻度）">
+<div class="bw" id="bwL"></div>
+<p class="note">带宽为典型峰值的约数（GB/s），实际吞吐通常更低。条形按对数刻度。</p>
+</div>
+</div></section>
+
 <section class="band" id="net"><div class="wrap sec">
 <div>
-<h2>网络：socket 与 TCP<span class="tag">595</span></h2>
-<p>对程序来说，socket 也是一个文件描述符，读写用的是同一套 read/write 语义。Project 3 的套路：</p>
+<h2>网络：socket 与 TCP</h2>
+<p>对程序来说，socket 也是一个文件描述符，读写用的是同一套 read/write 语义。一个 TCP 服务器的基本套路：</p>
 <ul class="pts">
 <li><b>服务器</b>：<code>socket → bind</code>（绑定端口）<code>→ listen → accept</code>。accept 会阻塞，直到有客户端连上，然后返回一个<b>新的 fd</b>，专门用于和这个客户端通信。</li>
 <li><b>客户端</b>：<code>socket → connect</code>。connect 触发 TCP <b>三次握手</b>：SYN、SYN-ACK、ACK。</li>
@@ -518,17 +523,18 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:44px}
 </div></section>
 
 <style>
-.recap{background:var(--field);color:var(--fink)}
-.rc{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:18px}
-.rc div{border:1.5px solid var(--fink);border-radius:12px;padding:14px;background:light-dark(#fff,#141414);color:var(--ink)}.rc h3{margin:0 0 8px}.rc a{color:inherit}
+.rc{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:18px}
+.rc div{border:1.5px solid var(--fink);border-radius:12px;padding:14px;background:light-dark(#fff,#141414);color:var(--ink)}.rc h3{margin:0 0 8px}
 </style>
 <section class="band recap" id="recap"><div class="wrap">
-<h2>一条主线串起三门课</h2>
-<p style="max-width:70ch">晶体管拼成门，门拼成加法器和触发器，再拼成内存和 CPU；CPU 执行编译器生成的指令；操作系统在硬件之上提供进程、虚拟内存和文件这几个抽象，让程序以为自己独占一台简单的机器。</p>
+<h2>回顾：一台计算机的五层</h2>
+<p style="max-width:70ch">晶体管拼成门，门拼成加法器和触发器，再拼成内存和 CPU；CPU 执行编译器生成的指令；操作系统在硬件之上提供进程、虚拟内存和文件这几个抽象，让每个程序以为自己独占一台简单的机器；最后，数据经过系统调用、DMA、总线和网络在各个部件之间流动。</p>
 <div class="rc">
-<div><h3>591 · 软件开发</h3>用 Java 写程序：类、对象、方法调用。本页只覆盖它和下层的接口：javac 生成字节码，JVM 再把字节码变成机器指令，对象存在堆上。<br><a href="#translate">→ 高级语言到指令</a></div>
-<div><h3>593 · 计算机系统入门</h3>从下往上把机器造出来：晶体管、逻辑门、加法器、触发器、内存、LC4 指令集，再到汇编和 C 的指针、栈帧。<br><a href="#gates">→ 从逻辑门开始</a></div>
-<div><h3>595 · 系统编程</h3>站在操作系统的位置管理机器：进程、信号、线程同步、虚拟内存、缓存、文件 I/O 和网络 socket。<br><a href="#vm">→ 从虚拟内存开始</a></div>
+<div><h3>1 数字逻辑</h3>晶体管是电控开关，拼成逻辑门；门组成加法器（计算）和触发器（记忆）。<br><a href="#p-logic">→ 数字逻辑</a></div>
+<div><h3>2 处理器</h3>内存阵列按地址读写；LC4 按取指、译码、执行运行；Java 经过字节码和 JVM，C 经过汇编，最后都变成机器指令。<br><a href="#p-cpu">→ 处理器</a></div>
+<div><h3>3 内存</h3>栈帧与堆的布局，利用局部性的缓存，以及把虚拟地址翻译成物理地址的页表和 TLB。<br><a href="#p-mem">→ 内存</a></div>
+<div><h3>4 进程与并发</h3>fork、exec、wait 与信号管理进程；线程共享内存，用锁和原子操作避免竞态。<br><a href="#p-os">→ 进程与并发</a></div>
+<div><h3>5 I/O 与互连</h3>read() 穿过系统调用、页缓存、驱动和 DMA；总线带宽决定搬数据的快慢；socket 让 I/O 跨过网络。<br><a href="#p-io">→ I/O 与互连</a></div>
 </div>
 </div></section>
 
@@ -890,7 +896,7 @@ timeline('prT',['shell（父进程）','子进程','内核'],[
 {l:1,t:'write(1, …) 输出文件列表',e:'ls 运行，把结果写到 fd 1。fd 表是从 shell 继承来的，所以输出到同一个终端。'},
 {l:1,t:'exit(0) → 僵尸',e:'子进程退出。内核保留它的退出状态，它暂时成为僵尸进程，同时给父进程发 SIGCHLD。'},
 {l:0,t:'waitpid 返回，回收',e:'父进程从 waitpid 返回，拿到退出状态，内核彻底释放子进程。shell 打印下一个提示符。'}]},
-{n:'超时与 Ctrl-C（shredder）',st:[
+{n:'超时与 Ctrl-C',st:[
 {l:0,t:'fork + execve(sleep 100)',e:'shell 启动一个会运行很久的程序。'},
 {l:0,t:'alarm(5); waitpid(…)',e:'shell 设一个 5 秒定时器，然后阻塞等待子进程。'},
 {l:2,t:'定时器到期 → SIGALRM',e:'5 秒后内核向 shell 发送 SIGALRM，打断它的 waitpid。'},

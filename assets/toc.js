@@ -1,18 +1,7 @@
 /* ainote site-wide table of contents: fixed left sidebar on wide screens, drawer on narrow ones.
-   Add a chapter: append to CH with its path and [section id, label] pairs. */
+   CH: chapters -> parts [part id, label, [[section id, label], ...]]. A part with no sections is a single link. */
 (() => {
-  const CH = [
-    { title: '计算机系统', href: '/systems', items: [
-      ['gates', '晶体管与逻辑门'], ['adder', '组合电路'], ['seq', '时序电路'], ['ram', '内存阵列'],
-      ['lc4', 'LC4 CPU'], ['translate', '高级语言 → 指令'], ['layout', '程序内存布局'], ['cache', '存储层级与缓存'],
-      ['xpu', 'CPU、GPU 与总线'], ['vm', '虚拟内存'], ['proc', '进程与线程'], ['io', '文件与 I/O'],
-      ['net', '网络'], ['recap', '总结']] },
-    { title: 'AI 架构', href: '/ai', items: [
-      ['tok', '分词与采样'], ['mm', '多模态输入'], ['attn', '注意力'], ['kv', 'KV cache'],
-      ['sparse', '稀疏注意力'], ['moe', '混合专家 MoE'], ['params', '参数规模'], ['prec', '数值精度'],
-      ['para', '分布式训练'], ['stages', '训练流程'], ['rl', '后训练'], ['serve', '推理服务'],
-      ['link', '与系统课的交汇'], ['map', '知识地图']] }
-  ];
+  const CH = [{"title": "计算机系统", "href": "/systems", "parts": [["p-logic", "1 数字逻辑", [["gates", "晶体管与逻辑门"], ["adder", "组合电路"], ["seq", "时序电路"]]], ["p-cpu", "2 处理器", [["ram", "内存阵列"], ["lc4", "指令执行：LC4"], ["translate", "从源码到指令"]]], ["p-mem", "3 内存", [["layout", "程序内存布局"], ["cache", "缓存与存储层级"], ["vm", "虚拟内存"]]], ["p-os", "4 进程与并发", [["proc", "进程与信号"], ["thread", "线程与竞态"]]], ["p-io", "5 I/O 与互连", [["io", "文件与 I/O"], ["xpu", "CPU、GPU 与总线"], ["net", "网络与 socket"]]], ["recap", "回顾", []]]}, {"title": "AI 架构", "href": "/ai", "parts": [["p-in", "1 输入与输出", [["tok", "分词与采样"], ["mm", "多模态输入"]]], ["p-attn", "2 注意力与记忆", [["attn", "注意力"], ["kv", "KV cache"], ["sparse", "稀疏注意力"]]], ["p-cap", "3 模型容量", [["moe", "混合专家 MoE"], ["params", "参数规模"], ["prec", "数值精度"]]], ["p-train", "4 训练", [["para", "分布式训练"], ["stages", "训练流程"], ["rl", "后训练"]]], ["p-serve", "5 推理部署", [["serve", "推理服务"]]], ["p-ref", "附录", [["link", "与计算机系统的联系"], ["map", "知识地图"]]]]}];
   const m = location.pathname.match(/\/(systems|ai)(?:\/(?:index\.html)?|\.html)?$/);
   const cur = m ? '/' + m[1] : null;
 
@@ -24,7 +13,10 @@
 .toc-ct{display:block;font-weight:500;color:var(--ink);text-decoration:none;padding:7px 8px;border-radius:8px}
 .toc-ct:hover{background:var(--soft)}
 .toc-ch.here .toc-ct{background:var(--inv);color:var(--invk)}
-.toc ol{list-style:none;margin:6px 0 0 8px;padding:0 0 0 10px;border-left:1px solid var(--line)}
+.toc-pt{display:block;margin:12px 0 2px;padding:4px 8px;border-radius:7px;font-weight:500;font-size:13px;color:var(--ink);text-decoration:none}
+.toc-pt:hover{background:var(--soft)}
+.toc-pt[aria-current]{background:var(--mint);color:#0b0b0b}
+.toc ol{list-style:none;margin:2px 0 0 8px;padding:0 0 0 10px;border-left:1px solid var(--line)}
 .toc ol a{display:block;padding:5px 8px;border-radius:7px;transition:background-color 120ms,color 120ms;color:var(--mute);text-decoration:none}
 .toc ol a:hover{background:var(--soft);color:var(--ink)}
 .toc ol a[aria-current]{background:var(--mint);color:#0b0b0b;font-weight:500}
@@ -43,10 +35,13 @@ body.toc-open .toc-bd{display:block;position:fixed;inset:0;background:rgba(0,0,0
   nav.className = 'toc'; nav.id = 'toc'; nav.setAttribute('aria-label', '全站目录');
   let h = '<a class="toc-home" href="/">ainote</a>';
   for (const c of CH) {
-    const here = c.href === cur;
-    h += `<div class="toc-ch${here ? ' here' : ''}"><a class="toc-ct" href="${c.href}">${c.title}</a><ol>` +
-      c.items.map(([id, t]) => `<li><a href="${here ? '' : c.href}#${id}"${here ? ` data-id="${id}"` : ''}>${t}</a></li>`).join('') +
-      '</ol></div>';
+    const here = c.href === cur, pre = here ? '' : c.href;
+    h += `<div class="toc-ch${here ? ' here' : ''}"><a class="toc-ct" href="${c.href}">${c.title}</a>`;
+    for (const [pid, label, items] of c.parts) {
+      h += `<a class="toc-pt" href="${pre}#${pid}"${here ? ` data-id="${pid}"` : ''}>${label}</a>`;
+      if (items.length) h += '<ol>' + items.map(([id, t]) => `<li><a href="${pre}#${id}"${here ? ` data-id="${id}"` : ''}>${t}</a></li>`).join('') + '</ol>';
+    }
+    h += '</div>';
   }
   nav.innerHTML = h;
   const btn = document.createElement('button');

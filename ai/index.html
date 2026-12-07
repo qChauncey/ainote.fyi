@@ -52,12 +52,12 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 .hero{background:var(--field);color:var(--fink)}
 .hero p{font-size:17px;max-width:64ch}
 .stack{display:grid;gap:6px;margin-top:26px}
-.slab{--m:calc((11 - var(--i)) * 1.7%);margin-inline:var(--m);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto;gap:12px;align-items:center;min-height:42px;padding:6px 14px;border:1.5px solid var(--fink);border-radius:9px;background:light-dark(#fff,#141414);color:var(--ink);text-decoration:none;transition:transform .15s}
+.slab{--m:calc((4 - var(--i)) * 3%);margin-inline:var(--m);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto;gap:12px;align-items:center;min-height:42px;padding:6px 14px;border:1.5px solid var(--fink);border-radius:9px;background:light-dark(#fff,#141414);color:var(--ink);text-decoration:none;transition:transform .15s}
 .slab:hover,.slab:focus-visible{background:var(--inv);color:var(--invk);transform:translateX(4px)}
 .slab b{font:500 16px "Familjen Grotesk","PingFang SC",sans-serif}.slab span{font-size:14px;opacity:.8}.slab i{font:500 13px "Familjen Grotesk",sans-serif;font-style:normal;border:1.5px solid currentColor;border-radius:99px;padding:0 8px;white-space:nowrap}
 .stackcap{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin:8px 0 0}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:22px}.facts div{border-top:2px solid var(--fink);padding-top:6px}.facts b{display:block;font:500 clamp(22px,3vw,30px)/1.1 "Familjen Grotesk",sans-serif}.facts span{font-size:14px}
-@media(max-width:640px){.slab{--m:calc((11 - var(--i)) * .7%);grid-template-columns:minmax(0,1fr) auto}.slab span{display:none}}
+@media(max-width:640px){.slab{--m:calc((4 - var(--i)) * 1.2%);grid-template-columns:minmax(0,1fr) auto}.slab span{display:none}}
 </style>
 <header class="band hero"><div class="wrap">
 <h1>AI 架构：<br>一个 token 怎样穿过 2.7T 参数的模型</h1>
@@ -65,22 +65,17 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 <div class="facts">
 <div><b>2.74T</b><span>总参数</span></div><div><b>66B</b><span>每个 token 激活的参数</span></div><div><b>1M</b><span>上下文窗口（token）</span></div><div><b>68</b><span>层，其中前 4 层稠密</span></div><div><b>384 + 1</b><span>路由专家 + 共享专家，每 token 选 4 个</span></div>
 </div>
-<nav class="stack" aria-label="本章层级">
-<a class="slab" style="--i:0" href="#serve"><b>推理服务</b><span>prefill / decode、屋顶线、投机解码</span><i>部署</i></a>
-<a class="slab" style="--i:1" href="#rl"><b>后训练</b><span>RL、奖励塑形、多教师蒸馏</span><i>训练</i></a>
-<a class="slab" style="--i:2" href="#stages"><b>训练流程</b><span>预训练 → 中训练 → SFT → RL</span><i>训练</i></a>
-<a class="slab" style="--i:3" href="#para"><b>分布式训练</b><span>DP / TP / PP / EP / CP、流水线气泡</span><i>训练</i></a>
-<a class="slab" style="--i:4" href="#prec"><b>数值精度</b><span>BF16、FP8、FP4、块缩放、QAT</span><i>硬件</i></a>
-<a class="slab" style="--i:5" href="#params"><b>参数规模</b><span>2.74T 里有多少是专家</span><i>模型</i></a>
-<a class="slab" style="--i:6" href="#moe"><b>混合专家 MoE</b><span>路由、top-k、负载均衡</span><i>模型</i></a>
-<a class="slab" style="--i:7" href="#sparse"><b>稀疏注意力</b><span>MSA2 索引分支、top-k 块</span><i>模型</i></a>
-<a class="slab" style="--i:8" href="#kv"><b>KV cache</b><span>MHA / GQA / MQA 的显存账</span><i>模型</i></a>
-<a class="slab" style="--i:9" href="#attn"><b>注意力</b><span>Q / K / V、softmax、因果掩码</span><i>基础</i></a>
-<a class="slab" style="--i:10" href="#mm"><b>多模态输入</b><span>图片和视频怎么变成 token</span><i>基础</i></a>
-<a class="slab" style="--i:11" href="#tok"><b>分词与采样</b><span>token、logits、温度、top-p</span><i>基础</i></a>
+<nav class="stack" aria-label="本章结构">
+<a class="slab" style="--i:0" href="#p-serve"><b>推理部署</b><span>推理服务</span><i>5</i></a>
+<a class="slab" style="--i:1" href="#p-train"><b>训练</b><span>分布式训练 · 训练流程 · 后训练</span><i>4</i></a>
+<a class="slab" style="--i:2" href="#p-cap"><b>模型容量</b><span>混合专家 MoE · 参数规模 · 数值精度</span><i>3</i></a>
+<a class="slab" style="--i:3" href="#p-attn"><b>注意力与记忆</b><span>注意力 · KV cache · 稀疏注意力</span><i>2</i></a>
+<a class="slab" style="--i:4" href="#p-in"><b>输入与输出</b><span>分词与采样 · 多模态输入</span><i>1</i></a>
 </nav>
 <p class="stackcap"><span>↑ 越往上越接近部署</span><span>从最底层开始往上读 ↓</span></p>
 </div></header>
+
+<section class="part" id="p-in" aria-labelledby="p-in-h"><div class="wrap"><span class="pn" aria-hidden="true">1</span><div><h2 id="p-in-h">输入与输出</h2><p>文本和图像怎样变成 token，模型又怎样从概率分布里挑出下一个 token。</p><ol><li><a href="#tok">分词与采样</a></li><li><a href="#mm">多模态输入</a></li></ol></div></div></section>
 
 <style>
 .toks{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}.toks span{border:1.5px solid var(--ink);border-radius:7px;padding:3px 7px;background:var(--bg);font:500 14px "IBM Plex Mono","PingFang SC",monospace}.toks small{display:block;font-size:13px;color:var(--mute)}
@@ -90,7 +85,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 </style>
 <section class="band" id="tok"><div class="wrap sec">
 <div>
-<h2>分词、嵌入与下一个 token<span class="tag">基础</span></h2>
+<h2>分词、嵌入与下一个 token</h2>
 <p>大语言模型只做一件事：给定前文，算出<b>下一个 token</b> 的概率分布，再从中抽一个，接到前文后面，重复。</p>
 <ul class="pts">
 <li><b>分词</b>（tokenizer，常见是 BPE）：把文本切成子词，每个子词对应词表里的一个编号。常见词是一个 token，生僻词会被拆成几段。</li>
@@ -119,7 +114,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 </style>
 <section class="band alt" id="mm"><div class="wrap sec">
 <div>
-<h2>多模态：图片和视频怎么变成 token<span class="tag">基础</span></h2>
+<h2>多模态：图片和视频怎么变成 token</h2>
 <p>M4 从预训练第一天起就同时学文本、图片和视频（原生多模态）。图像先过一个视觉编码器 <b>ViT</b>，再变成和文字一样宽的向量，插进同一个序列里。</p>
 <ul class="pts">
 <li>图片缩放到边长为 <b>28 像素的倍数</b>，切成 14 × 14 的小块（patch）。</li>
@@ -140,6 +135,8 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 </div>
 </div></section>
 
+<section class="part" id="p-attn" aria-labelledby="p-attn-h"><div class="wrap"><span class="pn" aria-hidden="true">2</span><div><h2 id="p-attn-h">注意力与记忆</h2><p>token 之间怎样互相参考，历史存在哪里，长上下文怎样省下计算和显存。</p><ol><li><a href="#attn">注意力</a></li><li><a href="#kv">KV cache</a></li><li><a href="#sparse">稀疏注意力</a></li></ol></div></div></section>
+
 <style>
 .hm{display:grid;grid-template-columns:3.6em repeat(9,minmax(0,1fr));gap:2px;font:500 13px "IBM Plex Mono","PingFang SC",monospace}
 .hm div{height:32px;display:grid;place-items:center;border-radius:4px;cursor:pointer}.hm .h{font-family:"Familjen Grotesk","PingFang SC",sans-serif;font-size:13px;cursor:default}.hm .rl{justify-content:end;padding-right:4px}
@@ -148,7 +145,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 </style>
 <section class="band" id="attn"><div class="wrap sec">
 <div>
-<h2>注意力：每个 token 去前文里找相关的词<span class="tag">基础</span></h2>
+<h2>注意力：每个 token 去前文里找相关的词</h2>
 <p>每个 token 生成三个向量：<b>Query</b>（我在找什么）、<b>Key</b>（我是什么）、<b>Value</b>（我能提供什么）。</p>
 <ul class="pts">
 <li>分数 = q · k / √d。除以 √d 是为了不让点积随维度变得太大，否则 softmax 几乎只剩最大那一项。</li>
@@ -178,7 +175,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 </style>
 <section class="band alt" id="kv"><div class="wrap sec">
 <div>
-<h2>KV cache：为什么长上下文首先是显存问题<span class="tag">模型</span></h2>
+<h2>KV cache：为什么长上下文首先是显存问题</h2>
 <p>生成是一个 token 一个 token 来的。为了不每步都重算前文，模型把每个 token 每一层的 K、V 存起来，这就是 <b>KV cache</b>。</p>
 <ul class="pts">
 <li>每个 token 的大小 = 层数 × KV 头数 × 每头维度 × (K 和 V) × 每个数的字节数。</li>
@@ -205,7 +202,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 </style>
 <section class="band" id="sparse"><div class="wrap sec">
 <div>
-<h2>稀疏注意力：只看最相关的 2,048 个 token<span class="tag">模型</span></h2>
+<h2>稀疏注意力：只看最相关的 2,048 个 token</h2>
 <p>KV 再小，每个新 token 都去读 100 万个历史 token，计算和读取量还是太大。M4 的 <b>MSA2</b> 每层都分成两个分支：</p>
 <ul class="pts">
 <li><b>索引分支</b>（Index Branch）很轻：16 个索引头、128 维，key 每 4 个压成 1 个。它把历史按 <b>16 个 token 一块</b>打分。</li>
@@ -229,13 +226,15 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 </div>
 </div></section>
 
+<section class="part" id="p-cap" aria-labelledby="p-cap-h"><div class="wrap"><span class="pn" aria-hidden="true">3</span><div><h2 id="p-cap-h">模型容量</h2><p>参数怎样分给专家，总参数和激活参数的差别，每个参数用几位来存。</p><ol><li><a href="#moe">混合专家 MoE</a></li><li><a href="#params">参数规模</a></li><li><a href="#prec">数值精度</a></li></ol></div></div></section>
+
 <style>
 .ex{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;margin:10px 0}.ex i{aspect-ratio:1;border-radius:2px;background:var(--bg);border:1px solid var(--line)}
 .spark{display:flex;align-items:end;gap:2px;height:60px;margin-top:8px;border-bottom:1px solid var(--line)}.spark i{flex:1;background:var(--mint);border:1px solid var(--mk);border-bottom:0;min-height:2px}
 </style>
 <section class="band alt" id="moe"><div class="wrap sec">
 <div>
-<h2>混合专家 MoE：参数很多，每次只用一点<span class="tag">模型</span></h2>
+<h2>混合专家 MoE：参数很多，每次只用一点</h2>
 <p>普通的前馈层（FFN）对每个 token 都用全部参数。MoE 把前馈层换成很多个"专家"，由<b>路由器</b>给每个 token 挑几个。</p>
 <ul class="pts">
 <li>M4 每个 MoE 层有 <b>384 个路由专家 + 1 个共享专家</b>，每个 token 选 <b>4 个</b>。每个专家是一个 SwiGLU 前馈网络，中间维度 5,120。</li>
@@ -261,7 +260,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 </style>
 <section class="band" id="params"><div class="wrap sec">
 <div>
-<h2>参数规模：2.74T 里约 99% 是路由专家<span class="tag">模型</span></h2>
+<h2>参数规模：2.74T 里约 99% 是路由专家</h2>
 <p>用报告给的数字可以把总参数拆开算：</p>
 <ul class="pts">
 <li>一个 SwiGLU 专家有三块矩阵（gate、up、down），参数 = 3 × 7,168 × 5,120 ≈ <b>1.10 亿</b>。</li>
@@ -290,7 +289,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 </style>
 <section class="band alt" id="prec"><div class="wrap sec">
 <div>
-<h2>数值精度：位数越少越快，也越粗<span class="tag">硬件</span></h2>
+<h2>数值精度：位数越少越快，也越粗</h2>
 <p>每个数用几位来存，决定了显存、带宽和算力。位数减半，同样的带宽就能搬两倍的数，矩阵单元的吞吐通常也翻倍。</p>
 <ul class="pts">
 <li>浮点数 = 符号位 + 指数位（决定范围）+ 尾数位（决定精度）。</li>
@@ -312,6 +311,8 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 </div>
 </div></section>
 
+<section class="part" id="p-train" aria-labelledby="p-train-h"><div class="wrap"><span class="pn" aria-hidden="true">4</span><div><h2 id="p-train-h">训练</h2><p>怎样把训练切到成千上万张卡上，从预训练一路走到强化学习和蒸馏。</p><ol><li><a href="#para">分布式训练</a></li><li><a href="#stages">训练流程</a></li><li><a href="#rl">后训练</a></li></ol></div></div></section>
+
 <style>
 .gpus{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}.gpus div{border:1.5px solid var(--ink);border-radius:8px;padding:8px;background:var(--bg);font-size:13px;min-height:64px}.gpus b{display:block;font:500 13px "IBM Plex Mono",monospace;color:var(--mute)}
 .pp{display:grid;gap:2px;font:500 13px "IBM Plex Mono",monospace}.pp i{height:24px;display:grid;place-items:center;border-radius:3px;font-style:normal;border:1px dashed var(--line)}.pp i.F{background:var(--mint);color:var(--mk);border:1px solid var(--mk)}.pp i.B{background:var(--inv);color:var(--invk);border:1px solid var(--inv)}.pp span{font-family:"Familjen Grotesk","PingFang SC",sans-serif;font-weight:500;font-size:13px;color:var(--mute);align-self:center}
@@ -320,7 +321,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 <section class="band" id="para"><div class="wrap">
 <div class="sec">
 <div>
-<h2>分布式训练：一张卡放不下，怎么切<span class="tag">训练</span></h2>
+<h2>分布式训练：一张卡放不下，怎么切</h2>
 <p>2.74T 参数加上优化器状态，远超任何一张卡。常见的五种切法往往组合使用：</p>
 <ul class="pts">
 <li><b>DP 数据并行</b>：每份副本有完整模型，吃不同的数据，最后同步梯度。</li>
@@ -356,7 +357,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 @media(max-width:760px){.stg{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 <section class="band alt" id="stages"><div class="wrap">
-<h2>训练流程：从 24K 到 1M，再到 28 个专家<span class="tag">训练</span></h2>
+<h2>训练流程：从 24K 到 1M，再到 28 个专家</h2>
 <p>点每个阶段看它做了什么。上下文越往后越长，数据越来越偏向 agent 轨迹。</p>
 <div class="stg" id="stB"></div>
 <div class="sec" style="margin-top:16px">
@@ -381,7 +382,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 <section class="band" id="rl"><div class="wrap">
 <div class="sec">
 <div>
-<h2>后训练：强化学习与多教师蒸馏<span class="tag">训练</span></h2>
+<h2>后训练：强化学习与多教师蒸馏</h2>
 <p>RL 的基本循环：模型在环境里完整做一遍任务（一条轨迹）→ <b>验证器</b>打分 → 把"比同组平均更好"的轨迹里的 token 概率调高。</p>
 <ul class="pts">
 <li><b>任务三件套</b>（Harbor 格式）：Query（目标）、World（可复现的容器 / 桌面环境）、Verifier（测试、状态检查或评分细则，模型看不到）。</li>
@@ -417,6 +418,8 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 </div>
 </div></section>
 
+<section class="part" id="p-serve" aria-labelledby="p-serve-h"><div class="wrap"><span class="pn" aria-hidden="true">5</span><div><h2 id="p-serve-h">推理部署</h2><p>模型上线以后的瓶颈：prefill 与 decode、屋顶线、投机解码。</p><ol><li><a href="#serve">推理服务</a></li></ol></div></div></section>
+
 <style>
 .fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 svg text{paint-order:stroke;stroke:var(--soft);stroke-width:4px;font:12px "Familjen Grotesk",sans-serif;fill:var(--ink)}
@@ -425,7 +428,7 @@ svg text{paint-order:stroke;stroke:var(--soft);stroke-width:4px;font:12px "Famil
 <section class="band alt" id="serve"><div class="wrap">
 <div class="sec">
 <div>
-<h2>推理服务：prefill 拼算力，decode 拼带宽<span class="tag">部署</span></h2>
+<h2>推理服务：prefill 拼算力，decode 拼带宽</h2>
 <ul class="pts">
 <li><b>Prefill</b>：一次性读完整个提示，几千个 token 并行算，通常受<b>算力</b>限制。</li>
 <li><b>Decode</b>：一次只生成一个 token，却要把权重和 KV 读一遍，通常受<b>内存带宽</b>限制。</li>
@@ -460,18 +463,20 @@ svg text{paint-order:stroke;stroke:var(--soft);stroke-width:4px;font:12px "Famil
 </div>
 </div></section>
 
+<section class="part" id="p-ref" aria-labelledby="p-ref-h"><div class="wrap"><span class="pn" aria-hidden="true">附</span><div><h2 id="p-ref-h">附录</h2><p>这一章和计算机系统的联系，以及 MiniMax-M4 报告覆盖范围的对照表。</p><ol><li><a href="#link">与计算机系统的联系</a></li><li><a href="#map">知识地图</a></li></ol></div></div></section>
+
 <style>
 .lk{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.lk div{border:1.5px solid var(--ink);border-radius:12px;padding:12px 14px;background:var(--bg)}.lk b{display:block;margin-bottom:4px}.lk a{color:inherit;font-size:14px}
 </style>
 <section class="band" id="link"><div class="wrap">
-<h2>和系统课的交汇：同样的道理，换了尺度</h2>
-<p>读这份报告时会反复遇到 593 / 595 的概念，只是对象从一台电脑换成了几千张卡。</p>
+<h2>与计算机系统的联系：同样的道理，换了尺度</h2>
+<p>读这份报告时会反复遇到计算机系统里的概念，只是对象从一台电脑换成了几千张卡。</p>
 <div class="lk">
 <div><b>页对齐</b>16 个 token 的 8 位 KV 恰好 4 KiB，一块对应 SSD 的一页，没有读放大。和文件系统按块读写是同一个考虑。<br><a href="/systems#io">→ 文件与 I/O</a></div>
 <div><b>缓存层级</b>HBM 放索引和热块，内存和 SSD 放完整历史；MFlashKV 里有命中、缺失、预留槽位，就是一个缓存。<br><a href="/systems#cache">→ 存储层级与缓存</a></div>
 <div><b>虚拟内存</b>prefill / decode 角色热切换 5–10 秒：启动时预留好虚拟地址范围，只为当前角色映射物理显存。<br><a href="/systems#vm">→ 虚拟内存</a></div>
 <div><b>DMA 与异步 I/O</b>GPU 提交读请求后继续计算，另一个 kernel 再确认完成；训练里用 GPU 的 DMA 拷贝引擎做梯度归约，把算力留给注意力反向。<br><a href="/systems#io">→ 文件与 I/O</a></div>
-<div><b>原子操作与竞态</b>反向传播时，多个 query 会往同一个 KV 的梯度里累加，必须用全局原子加。K、V 共享一个向量，原子写入流量降到 d<sub>k</sub> / (d<sub>k</sub> + d<sub>v</sub>)。<br><a href="/systems#proc">→ 线程与竞态</a></div>
+<div><b>原子操作与竞态</b>反向传播时，多个 query 会往同一个 KV 的梯度里累加，必须用全局原子加。K、V 共享一个向量，原子写入流量降到 d<sub>k</sub> / (d<sub>k</sub> + d<sub>v</sub>)。<br><a href="/systems#thread">→ 线程与竞态</a></div>
 <div><b>页缓存与检查点</b>启动时把检查点预读进页缓存；保存时先拷进 <code>/dev/shm</code> 里锁定的缓冲区，再由后台进程写盘。<br><a href="/systems#io">→ 文件与 I/O</a></div>
 <div><b>功耗与频率</b>屋顶线之外还有功耗墙：芯片满载时会降频，带宽和算力都打折扣。<br><a href="/systems#xpu">→ CPU、GPU 与总线</a></div>
 </div>

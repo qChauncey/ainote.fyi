@@ -114,3 +114,15 @@ html a.card{transition:transform 180ms var(--ease),border-color 180ms var(--ease
 @keyframes tk-rise{from{opacity:0;transform:translateY(24px);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;clip-path:inset(0 0 -10% 0)}}
 @keyframes tk-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.btn,.bit,.slab,a.card{transition:background-color 120ms,color 120ms,border-color 120ms!important;transform:none!important}}
+
+/* part dividers: each chapter is five parts; a divider names the part, says what it covers and lists its sections */
+.part{padding:clamp(64px,7vw,104px) var(--gut) clamp(40px,4vw,56px);background:var(--soft);border-top:1px solid var(--line)}
+.part .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-4) clamp(24px,4vw,56px);align-items:start}
+.part .pn{font:500 clamp(64px,7vw,112px)/.82 var(--font-text);letter-spacing:-.06em;color:var(--ink);min-width:1ch}
+.part h2{margin:0 0 var(--s-3)}
+.part p{color:var(--mute);margin:0 0 var(--s-5);font-size:17px}
+.part ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--s-2)}
+.part ol a{display:inline-flex;align-items:center;min-height:40px;padding:0 var(--s-4);border:1px solid var(--line-strong);border-radius:99px;background:var(--bg);color:var(--ink);text-decoration:none;font-size:15px;transition:border-color var(--m-out) var(--ease),transform var(--m-out) var(--ease),background-color var(--m-out) var(--ease)}
+@media (hover:hover) and (pointer:fine){.part ol a:hover{border-color:var(--ink);transform:translateY(-1px);background-size:auto}}
+.part+section.band{border-top:0}
+@media(max-width:600px){.part .wrap{grid-template-columns:minmax(0,1fr)}.part .pn{font-size:56px}}

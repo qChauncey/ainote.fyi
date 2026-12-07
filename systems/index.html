@@ -6,6 +6,7 @@
 <title>计算机系统全景 · ainote</title>
 <meta name="description" content="从晶体管、逻辑门到 CPU、内存、虚拟内存、进程线程、文件 I/O 与网络的互动复习页（CIT 591 / 593 / 595）。">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/assets/toc.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
@@ -19,7 +20,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#ececec);--mute:light-dark(#585858,#a0a0a0);--line:light-dark(#e1e1e1,#2a2a2a);--soft:light-dark(#f5f5f4,#141414);--mint:#b8f5d0;--mk:#0b0b0b;--field:light-dark(#b8f5d0,#0b0b0b);--fink:light-dark(#0b0b0b,#b8f5d0);--inv:light-dark(#0b0b0b,#ececec);--invk:light-dark(#fff,#0b0b0b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:70px;scroll-behavior:smooth}
+html{scroll-padding-top:16px;scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Space Grotesk",Inter,"PingFang SC","Noto Sans SC",sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:pretty}
 h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:14px}h3{font-size:17px;margin:18px 0 8px}
@@ -75,9 +76,6 @@ ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
 </nav>
 <p class="stackcap"><span>↑ 越往上越抽象</span><span>从最底层开始往上读 ↓</span></p>
 </div></header>
-<nav class="nav" aria-label="章节">
-<a href="#gates">逻辑门</a><a href="#adder">加法器</a><a href="#seq">触发器</a><a href="#ram">内存阵列</a><a href="#lc4">LC4 CPU</a><a href="#translate">翻译</a><a href="#layout">内存布局</a><a href="#cache">缓存</a><a href="#xpu">xPU</a><a href="#vm">虚拟内存</a><a href="#proc">进程线程</a><a href="#io">I/O</a><a href="#net">网络</a><a href="#recap">总结</a>
-</nav>
 
 <style>
 .gates{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}

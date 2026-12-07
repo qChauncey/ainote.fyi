@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 架构 · ainote</title>
+<meta name="description" content="以 MiniMax-M4 技术报告为案例的大模型架构互动笔记：分词、注意力、KV cache、稀疏注意力、MoE、FP4、分布式训练、RL 后训练与推理服务。">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<script src="/assets/toc.js" defer></script>
+<style>
+/* VOICE everyday study: the second chapter of the same notebook, exact and calm
+   IDEA the model as a stack of layers a token climbs through, same cross-section as the systems chapter
+   PICTURE the layer stack in the first screen; every section below is a working model of one layer
+   COLOUR white and black plus one mint field; at night black with mint ink
+   TYPE Space Grotesk 700 + Inter, JetBrains Mono for numbers, system CJK fallback
+   LAYOUT title over a full-width layer stack; sections = text left, live model right; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#ececec);--mute:light-dark(#585858,#a0a0a0);--line:light-dark(#e1e1e1,#2a2a2a);--soft:light-dark(#f5f5f4,#141414);--mint:#b8f5d0;--mk:#0b0b0b;--field:light-dark(#b8f5d0,#0b0b0b);--fink:light-dark(#0b0b0b,#b8f5d0);--inv:light-dark(#0b0b0b,#ececec);--invk:light-dark(#fff,#0b0b0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,"PingFang SC","Noto Sans SC",sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:pretty}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:14px}h3{font-size:17px;margin:18px 0 8px}
+p{margin:0 0 12px;max-width:68ch}.mono,code{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+.band{padding:clamp(30px,4.5vw,64px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.sec{display:grid;gap:clamp(20px,3vw,40px)}@media(min-width:960px){.sec{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
+.panel{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px)}
+.tag{display:inline-block;font:600 13px/1.4 Inter,sans-serif;border:1.5px solid currentColor;border-radius:99px;padding:1px 9px;vertical-align:.35em;margin-left:6px;letter-spacing:0}
+.btn{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:10px;font:600 15px Inter,"PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer}.btn:hover{background:var(--soft)}.btn.pri{background:var(--mint);color:var(--mk);border-color:var(--mk)}.btn.on{background:var(--inv);color:var(--invk)}.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.note{font-size:14px;color:var(--mute)}
+.cur{background:var(--mint)!important;color:var(--mk)!important}.miss{background:var(--inv)!important;color:var(--invk)!important}
+ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{font-weight:600;color:var(--mute)}
+.alt{background:var(--soft)}.alt .panel{background:var(--bg)}
+.out{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1.5px solid var(--ink);font-size:15px}
+.stat{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;margin-top:8px}.stat b{font-family:"JetBrains Mono",monospace}
+.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;margin:4px 0}.sl label{font-size:14px;color:var(--mute)}.sl output{font:600 14px "JetBrains Mono",monospace;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;accent-color:#0b0b0b;min-height:44px}
+input[type=text]{min-height:44px;font:16px Inter,"PingFang SC",sans-serif;border:1.5px solid var(--ink);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);width:100%}
+.src{font-size:13px;color:var(--mute);margin-top:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--field);color:var(--fink)}
+.hero p{font-size:17px;max-width:64ch}
+.stack{display:grid;gap:6px;margin-top:26px}
+.slab{--m:calc((11 - var(--i)) * 1.7%);margin-inline:var(--m);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto;gap:12px;align-items:center;min-height:42px;padding:6px 14px;border:1.5px solid var(--fink);border-radius:9px;background:light-dark(#fff,#141414);color:var(--ink);text-decoration:none;transition:transform .15s}
+.slab:hover,.slab:focus-visible{background:var(--inv);color:var(--invk);transform:translateX(4px)}
+.slab b{font:700 16px "Space Grotesk","PingFang SC",sans-serif}.slab span{font-size:14px;opacity:.8}.slab i{font:600 13px Inter,sans-serif;font-style:normal;border:1.5px solid currentColor;border-radius:99px;padding:0 8px;white-space:nowrap}
+.stackcap{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin:8px 0 0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:22px}.facts div{border-top:2px solid var(--fink);padding-top:6px}.facts b{display:block;font:700 clamp(22px,3vw,30px)/1.1 "Space Grotesk",sans-serif}.facts span{font-size:14px}
+@media(max-width:640px){.slab{--m:calc((11 - var(--i)) * .7%);grid-template-columns:minmax(0,1fr) auto}.slab span{display:none}}
+</style>
+<header class="band hero"><div class="wrap">
+<h1>AI 架构：<br>一个 token 怎样穿过 2.7T 参数的模型</h1>
+<p>以 MiniMax-M4 技术报告为案例。先补上报告默认你已经懂的基础（分词、注意力、KV cache），再看它的前沿设计：稀疏注意力、混合专家、FP4、多集群强化学习。每一层都有可以动手的模型。</p>
+<div class="facts">
+<div><b>2.74T</b><span>总参数</span></div><div><b>66B</b><span>每个 token 激活的参数</span></div><div><b>1M</b><span>上下文窗口（token）</span></div><div><b>68</b><span>层，其中前 4 层稠密</span></div><div><b>384 + 1</b><span>路由专家 + 共享专家，每 token 选 4 个</span></div>
+</div>
+<nav class="stack" aria-label="本章层级">
+<a class="slab" style="--i:0" href="#serve"><b>推理服务</b><span>prefill / decode、屋顶线、投机解码</span><i>部署</i></a>
+<a class="slab" style="--i:1" href="#rl"><b>后训练</b><span>RL、奖励塑形、多教师蒸馏</span><i>训练</i></a>
+<a class="slab" style="--i:2" href="#stages"><b>训练流程</b><span>预训练 → 中训练 → SFT → RL</span><i>训练</i></a>
+<a class="slab" style="--i:3" href="#para"><b>分布式训练</b><span>DP / TP / PP / EP / CP、流水线气泡</span><i>训练</i></a>
+<a class="slab" style="--i:4" href="#prec"><b>数值精度</b><span>BF16、FP8、FP4、块缩放、QAT</span><i>硬件</i></a>
+<a class="slab" style="--i:5" href="#params"><b>参数规模</b><span>2.74T 里有多少是专家</span><i>模型</i></a>
+<a class="slab" style="--i:6" href="#moe"><b>混合专家 MoE</b><span>路由、top-k、负载均衡</span><i>模型</i></a>
+<a class="slab" style="--i:7" href="#sparse"><b>稀疏注意力</b><span>MSA2 索引分支、top-k 块</span><i>模型</i></a>
+<a class="slab" style="--i:8" href="#kv"><b>KV cache</b><span>MHA / GQA / MQA 的显存账</span><i>模型</i></a>
+<a class="slab" style="--i:9" href="#attn"><b>注意力</b><span>Q / K / V、softmax、因果掩码</span><i>基础</i></a>
+<a class="slab" style="--i:10" href="#mm"><b>多模态输入</b><span>图片和视频怎么变成 token</span><i>基础</i></a>
+<a class="slab" style="--i:11" href="#tok"><b>分词与采样</b><span>token、logits、温度、top-p</span><i>基础</i></a>
+</nav>
+<p class="stackcap"><span>↑ 越往上越接近部署</span><span>从最底层开始往上读 ↓</span></p>
+</div></header>
+
+<style>
+.toks{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}.toks span{border:1.5px solid var(--ink);border-radius:7px;padding:3px 7px;background:var(--bg);font:500 14px "JetBrains Mono","PingFang SC",monospace}.toks small{display:block;font-size:11px;color:var(--mute)}
+.toks span.b{border-style:dashed}
+.pb{display:grid;grid-template-columns:6.5em minmax(0,1fr) 4.2em;gap:8px;align-items:center;font-size:14px;margin:3px 0}.pb i{display:block;height:18px;border-radius:4px;background:var(--mint);border:1px solid var(--mk)}.pb i.off{background:transparent;border:1px dashed var(--mute)}.pb b{font:600 13px "JetBrains Mono",monospace;text-align:right}.pb span{font-family:"JetBrains Mono",monospace;white-space:pre}
+.pb.pick span{font-weight:700;text-decoration:underline}
+</style>
+<section class="band" id="tok"><div class="wrap sec">
+<div>
+<h2>分词、嵌入与下一个 token<span class="tag">基础</span></h2>
+<p>大语言模型只做一件事：给定前文，算出<b>下一个 token</b> 的概率分布，再从中抽一个，接到前文后面，重复。</p>
+<ul class="pts">
+<li><b>分词</b>（tokenizer，常见是 BPE）：把文本切成子词，每个子词对应词表里的一个编号。常见词是一个 token，生僻词会被拆成几段。</li>
+<li><b>嵌入</b>（embedding）：用编号查一张大表，得到一个向量。M4 的向量宽度（hidden size）是 7,168。</li>
+<li>向量依次穿过 <b>68 层</b> Transformer（注意力 + 前馈 / MoE），最后由<b>输出头</b>给词表里每个 token 打一个分数（logit）。</li>
+<li><b>softmax</b> 把分数变成概率；<b>温度</b>越低，分布越尖；<b>top-p</b> 只保留累计概率达到 p 的那一小撮候选。M4 评测默认温度 1.0、top-p 0.95。</li>
+</ul>
+<p>右边上半部分是一个玩具分词器（词表是示意的，真实词表有十几万项）；下半部分可以拖动温度和 top-p，看候选概率怎么变。</p>
+</div>
+<div class="panel">
+<label for="tkIn" class="note">输入一句话</label>
+<input type="text" id="tkIn" value="MiniMax-M4 是一个混合专家模型，支持 1M 上下文">
+<div class="toks" id="tkOut"></div>
+<p class="note" id="tkN"></p>
+<h3>前文："The capital of France is"</h3>
+<div class="sl"><label for="smT">温度</label><input type="range" id="smT" min="0.1" max="2" step="0.05" value="1"><output id="smTv"></output></div>
+<div class="sl"><label for="smP">top-p</label><input type="range" id="smP" min="0.1" max="1" step="0.01" value="0.95"><output id="smPv"></output></div>
+<div id="smB" style="margin-top:6px"></div>
+<div class="row" style="margin-top:10px"><button class="btn pri" id="smGo">按这个分布抽一次</button><span id="smO" class="mono"></span></div>
+<p class="note" style="margin-top:8px">虚线框的候选被 top-p 截掉了，剩下的重新归一化后再抽样。logits 为示意值。</p>
+</div>
+</div></section>
+
+<style>
+.vg{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);margin:10px 0;max-width:520px}.vg i{aspect-ratio:1;background:var(--mint)}
+</style>
+<section class="band alt" id="mm"><div class="wrap sec">
+<div>
+<h2>多模态：图片和视频怎么变成 token<span class="tag">基础</span></h2>
+<p>M4 从预训练第一天起就同时学文本、图片和视频（原生多模态）。图像先过一个视觉编码器 <b>ViT</b>，再变成和文字一样宽的向量，插进同一个序列里。</p>
+<ul class="pts">
+<li>图片缩放到边长为 <b>28 像素的倍数</b>，切成 14 × 14 的小块（patch）。</li>
+<li>ViT 约 6.31 亿参数、32 层，用 <b>3D RoPE</b> 给每个 patch 标上（时间、高、宽）三个坐标。</li>
+<li>ViT 输出后，每 <b>2 × 2</b> 个 patch 合并成一个 token：图片的 token 数变为原来的 1/4。</li>
+<li>视频还会把<b>相邻两帧</b>合成一个"压缩帧"，所以相对逐帧切块是 1/8。</li>
+</ul>
+<p>拖动尺寸看要花多少 token：同样一张图，分辨率翻倍，token 数大约翻四倍。这就是"图片很贵"的原因。</p>
+</div>
+<div class="panel">
+<div class="row" style="margin-bottom:6px"><button class="btn pri" id="mmI">图片</button><button class="btn" id="mmV">视频</button></div>
+<div class="sl"><label for="mmW">宽（px）</label><input type="range" id="mmW" min="28" max="2048" step="4" value="1024"><output id="mmWv"></output></div>
+<div class="sl"><label for="mmH">高（px）</label><input type="range" id="mmH" min="28" max="2048" step="4" value="768"><output id="mmHv"></output></div>
+<div class="sl" id="mmFr" hidden><label for="mmF">帧数</label><input type="range" id="mmF" min="1" max="64" step="1" value="16"><output id="mmFv"></output></div>
+<div class="vg" id="mmG" aria-hidden="true"></div>
+<div class="stat" id="mmS"></div>
+<p class="note">尺寸对齐按四舍五入到 28 的倍数示意；报告里还有按数据来源设定的像素上限。图中每格是一个语言模型 token（格子太多时按比例缩小显示）。</p>
+</div>
+</div></section>
+
+<style>
+.hm{display:grid;grid-template-columns:3.6em repeat(9,minmax(0,1fr));gap:2px;font:500 12px "JetBrains Mono","PingFang SC",monospace}
+.hm div{height:32px;display:grid;place-items:center;border-radius:4px;cursor:pointer}.hm .h{font-family:Inter,"PingFang SC",sans-serif;font-size:12.5px;cursor:default}.hm .rl{justify-content:end;padding-right:4px}
+.hm .mask{background:repeating-linear-gradient(45deg,transparent 0 4px,var(--line) 4px 5px);cursor:default}
+.hm .sel{outline:2px solid var(--ink)}
+</style>
+<section class="band" id="attn"><div class="wrap sec">
+<div>
+<h2>注意力：每个 token 去前文里找相关的词<span class="tag">基础</span></h2>
+<p>每个 token 生成三个向量：<b>Query</b>（我在找什么）、<b>Key</b>（我是什么）、<b>Value</b>（我能提供什么）。</p>
+<ul class="pts">
+<li>分数 = q · k / √d。除以 √d 是为了不让点积随维度变得太大，否则 softmax 几乎只剩最大那一项。</li>
+<li><b>因果掩码</b>：生成时只能看自己和前面的 token，右上角全部屏蔽。</li>
+<li>softmax 把分数变成权重，输出 = 各个 value 的加权和。</li>
+<li><b>多头</b>：几十个头并行，各自学会找不同的关系（指代、前一个词、句首……）。M4 每层有 128 个查询头。</li>
+<li>位置靠 <b>RoPE</b> 编码：按位置旋转 q、k 的部分维度。M4 只旋转 256 维里的 64 维；把上下文从 24K 扩到 1M 时用 <b>YaRN</b> 重新缩放旋转频率。</li>
+<li>代价：每生成一个新 token，都要和前面<b>所有</b> token 比一遍，整段序列是 O(N²)。这正是后面 KV cache 和稀疏注意力要解决的问题。</li>
+</ul>
+</div>
+<div class="panel">
+<div class="row" id="atH"></div>
+<div class="row" style="margin-top:8px"><button class="btn" id="atS">去掉 √d 缩放</button></div>
+<div class="scroll" style="margin-top:12px"><div class="hm" id="atM" style="min-width:440px"></div></div>
+<p class="note" style="margin-top:6px">点任意一行，选中这个 token 作为 Query。每行是它分给前面各个 token 的权重，加起来等于 1。</p>
+<div id="atB"></div>
+<p class="note">注意力分数是手工设定的示意值，用来演示不同的头会学到不同的规律。</p>
+</div>
+</div></section>
+
+<style>
+.kvr{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 6.5em;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.kvr .bar{position:relative;height:22px;background:var(--bg);border:1px solid var(--line);border-radius:5px;overflow:hidden}.kvr .bar i{position:absolute;inset:0 auto 0 0;background:var(--mint);border-right:1px solid var(--mk)}.kvr .bar i.over{background:var(--inv)}
+.kvr .bar s{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--ink)}
+.kvr b{font:600 13px "JetBrains Mono",monospace;text-align:right;white-space:nowrap}.kvr small{display:block;color:var(--mute);font-size:12.5px}
+@media(max-width:560px){.kvr{grid-template-columns:minmax(0,1fr) 6em}.kvr .bar{grid-column:1/-1;grid-row:2}}
+</style>
+<section class="band alt" id="kv"><div class="wrap sec">
+<div>
+<h2>KV cache：为什么长上下文首先是显存问题<span class="tag">模型</span></h2>
+<p>生成是一个 token 一个 token 来的。为了不每步都重算前文，模型把每个 token 每一层的 K、V 存起来，这就是 <b>KV cache</b>。</p>
+<ul class="pts">
+<li>每个 token 的大小 = 层数 × KV 头数 × 每头维度 × (K 和 V) × 每个数的字节数。</li>
+<li>它随<b>上下文长度</b>和<b>同时服务的请求数</b>线性增长，还要和模型权重抢同一块 HBM。</li>
+<li><b>MHA</b>：每个查询头有自己的 K、V。<b>GQA</b>：几个查询头共用一组。<b>MQA</b>：所有查询头共用一组。</li>
+<li><b>M4 走得更远</b>：128 个查询头共用 1 个 KV 头，而且 K 和 V 是<b>同一个 256 维向量</b>（V 只取其中不旋转的 192 维），以 8 位存储。每个 token 每层只占 256 字节，68 层约 17 KB。报告称它比上一代 MSA 小 4 倍。</li>
+</ul>
+<p>拖动滑块，看 1M 上下文、几十个并发请求时各方案要多少显存。虚线是一张卡的 HBM。</p>
+</div>
+<div class="panel">
+<div class="sl"><label for="kvL">上下文</label><input type="range" id="kvL" min="12" max="20" step="1" value="17"><output id="kvLv"></output></div>
+<div class="sl"><label for="kvC">并发请求</label><input type="range" id="kvC" min="1" max="64" step="1" value="8"><output id="kvCv"></output></div>
+<div id="kvB" style="margin-top:8px"></div>
+<div class="out" id="kvO"></div>
+<p class="note" style="margin-top:8px">为了方便比较，四种方案都按 68 层、128 个查询头、每头 256 维计算；条形按对数刻度。虚线 144 GB 取自报告里 Ascend 950DT 的 HBM 容量。没算索引分支的压缩 key，也没算权重本身。</p>
+</div>
+</div></section>
+
+<style>
+.blk{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin:10px 0}
+.blk i{aspect-ratio:1.6;border-radius:4px;border:1px solid var(--line);display:grid;place-items:center;font:600 10.5px "JetBrains Mono",monospace;font-style:normal}
+.blk i.s{background:var(--mint);border-color:var(--mk);color:var(--mk)}.blk i.f{background:var(--inv);color:var(--invk);border-color:var(--inv)}
+.la{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;font-size:13.5px}.la div{border:1.5px solid var(--ink);border-radius:8px;padding:8px;background:var(--bg)}.la b{display:block}
+</style>
+<section class="band" id="sparse"><div class="wrap sec">
+<div>
+<h2>稀疏注意力：只看最相关的 2,048 个 token<span class="tag">模型</span></h2>
+<p>KV 再小，每个新 token 都去读 100 万个历史 token，计算和读取量还是太大。M4 的 <b>MSA2</b> 每层都分成两个分支：</p>
+<ul class="pts">
+<li><b>索引分支</b>（Index Branch）很轻：16 个索引头、128 维，key 每 4 个压成 1 个。它把历史按 <b>16 个 token 一块</b>打分。</li>
+<li>选出分数最高的 <b>k = 128 块</b>，也就是 2,048 个 token；第一块和当前位置附近的块总是选上。</li>
+<li><b>主分支</b>（Main Branch）只在选中的 token 上做精确的 softmax 注意力。</li>
+<li><b>提前两层选块</b>（lookahead）：第 n 层要用哪些块，在第 n−2 层就算好了。中间这段时间正好用来把选中的 KV 块从内存或 SSD 预取上来。</li>
+<li>一块 = 16 token × 256 维 × 1 字节 = <b>4 KiB</b>，恰好是 SSD 的一页，读取没有放大。1M 上下文有 65,536 块，块编号正好能用 16 位表示。</li>
+</ul>
+</div>
+<div class="panel">
+<p style="margin-bottom:6px">玩具版：96 块历史（1,536 个 token），当前 Query 在最后一块。颜色越深，索引分支打的分越高。</p>
+<div class="sl"><label for="spK">选几块 k</label><input type="range" id="spK" min="2" max="24" step="1" value="8"><output id="spKv"></output></div>
+<div class="blk" id="spG" aria-hidden="true"></div>
+<div class="row"><button class="btn" id="spR">换一个问题</button><span class="note">绿色 = 选中；黑底 = 第一块和本地块（总是选中）</span></div>
+<div class="stat" id="spS"></div>
+<div class="la">
+<div><b>第 n−2 层</b>索引分支算出第 n 层要的块编号</div>
+<div><b>第 n−1 层</b>后台把这些 KV 块从 SSD / 内存读进 HBM</div>
+<div><b>第 n 层</b>主分支直接在已经到位的块上算注意力</div>
+</div>
+</div>
+</div></section>
+
+<style>
+.ex{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;margin:10px 0}.ex i{aspect-ratio:1;border-radius:2px;background:var(--bg);border:1px solid var(--line)}
+.spark{display:flex;align-items:end;gap:2px;height:60px;margin-top:8px;border-bottom:1px solid var(--line)}.spark i{flex:1;background:var(--mint);border:1px solid var(--mk);border-bottom:0;min-height:2px}
+</style>
+<section class="band alt" id="moe"><div class="wrap sec">
+<div>
+<h2>混合专家 MoE：参数很多，每次只用一点<span class="tag">模型</span></h2>
+<p>普通的前馈层（FFN）对每个 token 都用全部参数。MoE 把前馈层换成很多个"专家"，由<b>路由器</b>给每个 token 挑几个。</p>
+<ul class="pts">
+<li>M4 每个 MoE 层有 <b>384 个路由专家 + 1 个共享专家</b>，每个 token 选 <b>4 个</b>。每个专家是一个 SwiGLU 前馈网络，中间维度 5,120。</li>
+<li>问题是<b>负载不均</b>：路由器容易偏爱少数专家。专家分布在不同的卡上（专家并行），热门专家所在的卡会成为全局瓶颈。</li>
+<li>M4 的做法：给每个专家一个<b>偏置 b<sub>e</sub></b>，只在挑选时加到分数上，不影响输出权重。专家太忙就调低它的偏置，太闲就调高；如果同一方向的失衡持续，调整步长会逐渐加大，直到上限。</li>
+<li>视觉 token 彼此很像，会扎堆选同一批专家，所以换成"专家挑 token"（expert choice），给每个专家的视觉负载设上限。</li>
+<li>训练时还会把热门专家临时复制到别的卡上（UltraEP），按每一层、每个微批次的真实负载重新分配 token。</li>
+</ul>
+</div>
+<div class="panel">
+<div class="row"><button class="btn pri" id="moR">再跑 10 轮（2,000 个 token）</button><button class="btn on" id="moB">偏置负载均衡：开</button><button class="btn" id="moZ">重置</button></div>
+<div class="ex" id="moG" aria-hidden="true"></div>
+<div class="stat" id="moS"></div>
+<p class="note" style="margin-top:6px">每格是一个专家，颜色越深说明最近 10 轮处理的 token 越多。下面的柱子是每一轮"最忙专家 ÷ 平均"的比值，越接近 1 越均衡。</p>
+<div class="spark" id="moH"></div>
+<p class="note" style="margin-top:6px">路由偏好用一个固定的偏斜分布加随机噪声模拟，调整步长、上限为示意值。</p>
+</div>
+</div></section>
+
+<style>
+.pbar{display:flex;height:46px;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden;margin:10px 0}.pbar i{display:block;height:100%}
+.leg{display:grid;gap:6px;font-size:14px}.leg div{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center}.leg i{width:16px;height:16px;border-radius:3px;border:1px solid var(--mk)}.leg b{font:600 13px "JetBrains Mono",monospace;white-space:nowrap}
+</style>
+<section class="band" id="params"><div class="wrap sec">
+<div>
+<h2>参数规模：2.74T 里约 99% 是路由专家<span class="tag">模型</span></h2>
+<p>用报告给的数字可以把总参数拆开算：</p>
+<ul class="pts">
+<li>一个 SwiGLU 专家有三块矩阵（gate、up、down），参数 = 3 × 7,168 × 5,120 ≈ <b>1.10 亿</b>。</li>
+<li>68 层里后 64 层是 MoE，每层 384 个专家：384 × 64 × 1.10 亿 ≈ <b>2.71T</b>。</li>
+<li>每个 token 实际用到：4 个路由专家 + 1 个共享专家，每层约 5.5 亿，64 层约 <b>352 亿</b>。</li>
+<li>其余约 300 亿是注意力、前 4 层稠密层、嵌入、输出头等，每个 token 都要过一遍。这一项是按报告的总数（66B 激活）倒推的估算，属于推测。</li>
+</ul>
+<p>所以"2.74T 参数"主要决定的是<b>存储和通信</b>成本；每个 token 的计算量只相当于一个 66B 的稠密模型。</p>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">总参数构成</h3>
+<div class="pbar" id="paT"></div>
+<div class="leg" id="paL"></div>
+<h3>只存权重就要多少张卡</h3>
+<div class="row" id="paP"></div>
+<div class="out" id="paO"></div>
+<p class="note" style="margin-top:8px">按每张卡 144 GB HBM 估算，没算块缩放因子、KV cache、激活值和通信缓冲，实际需要更多卡。</p>
+</div>
+</div></section>
+
+<style>
+.bits{display:flex;gap:2px;flex-wrap:wrap;margin:10px 0}.bits i{width:18px;height:30px;border-radius:3px;border:1px solid var(--mk);display:grid;place-items:center;font:600 10px "JetBrains Mono",monospace;font-style:normal}
+.bits .s{background:var(--inv);color:var(--invk)}.bits .e{background:var(--mint);color:var(--mk)}.bits .m{background:var(--bg)}
+.qg{display:grid;grid-template-columns:7.5em repeat(16,minmax(40px,1fr));gap:2px;font:500 12px "JetBrains Mono",monospace;min-width:760px}.qg div{padding:4px 2px;text-align:center;border-radius:3px}.qg .h{text-align:left;font-family:Inter,"PingFang SC",sans-serif;font-size:12.5px;color:var(--mute)}
+.qg .bad{background:var(--inv);color:var(--invk)}
+</style>
+<section class="band alt" id="prec"><div class="wrap sec">
+<div>
+<h2>数值精度：位数越少越快，也越粗<span class="tag">硬件</span></h2>
+<p>每个数用几位来存，决定了显存、带宽和算力。位数减半，同样的带宽就能搬两倍的数，矩阵单元的吞吐通常也翻倍。</p>
+<ul class="pts">
+<li>浮点数 = 符号位 + 指数位（决定范围）+ 尾数位（决定精度）。</li>
+<li><b>FP4 E2M1</b> 只能表示 0、0.5、1、1.5、2、3、4、6 这几个值（以及它们的负数）。</li>
+<li><b>块缩放</b>（block scaling）：每一小组数共享一个缩放因子，先把这组数缩放到这个小网格里再取整。这样一个离群值只影响它所在的那一组。</li>
+<li><b>量化感知训练</b>（QAT）：训练时前向就用低精度计算，让模型提前适应误差。M4 从 1M 长上下文阶段开始一直用到 RL。</li>
+<li>M4 的分配：路由专家用块缩放 FP4；注意力投影和共享专家用 FP8；稀疏注意力的 qkv 用 FP8 E4M3；反向传播的矩阵乘用 BF16；RL 训练和线上推理用同一套 FP4 方案。</li>
+</ul>
+</div>
+<div class="panel">
+<div class="row" id="pfT"></div>
+<div class="bits" id="pfB" aria-hidden="true"></div>
+<p id="pfI"></p>
+<h3>同样 16 个权重，两种缩放方式量化成 FP4</h3>
+<div class="row"><button class="btn on" id="pqO">离群值：有</button><button class="btn" id="pqN">换一组数</button></div>
+<div class="scroll" style="margin-top:10px"><div class="qg" id="pqG"></div></div>
+<div class="stat" id="pqS"></div>
+<p class="note">黑底表示误差超过 0.1。块大小用 4 是为了演示，实际块更大。</p>
+</div>
+</div></section>
+
+<style>
+.gpus{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}.gpus div{border:1.5px solid var(--ink);border-radius:8px;padding:8px;background:var(--bg);font-size:13px;min-height:64px}.gpus b{display:block;font:600 12px "JetBrains Mono",monospace;color:var(--mute)}
+.pp{display:grid;gap:2px;font:600 11px "JetBrains Mono",monospace}.pp i{height:24px;display:grid;place-items:center;border-radius:3px;font-style:normal;border:1px dashed var(--line)}.pp i.F{background:var(--mint);color:var(--mk);border:1px solid var(--mk)}.pp i.B{background:var(--inv);color:var(--invk);border:1px solid var(--inv)}.pp span{font-family:Inter,"PingFang SC",sans-serif;font-weight:500;font-size:12px;color:var(--mute);align-self:center}
+@media(max-width:560px){.gpus{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" id="para"><div class="wrap">
+<div class="sec">
+<div>
+<h2>分布式训练：一张卡放不下，怎么切<span class="tag">训练</span></h2>
+<p>2.74T 参数加上优化器状态，远超任何一张卡。常见的五种切法往往组合使用：</p>
+<ul class="pts">
+<li><b>DP 数据并行</b>：每份副本有完整模型，吃不同的数据，最后同步梯度。</li>
+<li><b>TP 张量并行</b>：把每个矩阵按行或列切到几张卡上。</li>
+<li><b>PP 流水线并行</b>：不同的层放在不同的卡上，数据切成微批次依次流过。</li>
+<li><b>EP 专家并行</b>：专家分散到各卡，token 通过 all-to-all 发过去算完再收回来。</li>
+<li><b>CP 上下文并行</b>：把很长的序列切段，分给不同的卡。</li>
+</ul>
+<p>M4 的组合：PP + EP + CP，交错式 1F1B 调度；ViT 和语言模型解耦，先统一算视觉前向；用选择性重计算省激活显存，而不是把激活卸载到主机内存，因为那会和 MoE 的 RDMA 通信抢带宽。</p>
+<p><b>优化器</b>：二维权重矩阵用 <b>Muon</b>，它用 Newton–Schulz 迭代把更新矩阵正交化，再按 0.2·√max(m, n) 缩放；嵌入、输出头和 ViT 仍用 AdamW。</p>
+<p><b>容错</b>：每次故障损失的时间 = 发现 + 诊断 + 重启 + 重新加载。M4 用 LLM agent 加依赖图分析器做根因定位，并把检查点异步写入 <code>/dev/shm</code>，几乎不阻塞训练。</p>
+</div>
+<div class="panel">
+<div class="row" id="gpT"></div>
+<div class="gpus" id="gpG"></div>
+<div class="out" id="gpO"></div>
+</div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3 style="margin-top:0">流水线气泡：微批次越多，空等越少</h3>
+<div class="sl"><label for="ppP">流水线段数</label><input type="range" id="ppP" min="2" max="8" step="1" value="4"><output id="ppPv"></output></div>
+<div class="sl"><label for="ppM">微批次数</label><input type="range" id="ppM" min="1" max="16" step="1" value="4"><output id="ppMv"></output></div>
+<div class="scroll" style="margin-top:10px"><div class="pp" id="ppG"></div></div>
+<div class="stat" id="ppS"></div>
+<p class="note">绿色 = 前向，黑底 = 反向，虚线空格 = 气泡。这里画的是最简单的 GPipe 排法，气泡比例 = (段数 − 1) / (微批次数 + 段数 − 1)。1F1B 的气泡比例相同，但更早开始反向，可以更快释放激活显存；交错式（M4 采用）再把每段拆成几个虚拟段，气泡更小。</p>
+</div>
+</div></section>
+
+<style>
+.stg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.stg button{min-height:72px;text-align:left;padding:8px 10px;border-radius:10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);font:600 14px Inter,"PingFang SC",sans-serif;cursor:pointer}.stg button small{display:block;font:500 12px "JetBrains Mono",monospace;color:inherit;opacity:.75;margin-top:4px}
+.stg button.cur small{opacity:1}
+.cb{display:grid;grid-template-columns:9em minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:14px;margin:4px 0}.cb i{display:block;height:20px;background:var(--mint);border:1px solid var(--mk);border-radius:4px}.cb b{font:600 13px "JetBrains Mono",monospace;text-align:right}
+@media(max-width:760px){.stg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<section class="band alt" id="stages"><div class="wrap">
+<h2>训练流程：从 24K 到 1M，再到 28 个专家<span class="tag">训练</span></h2>
+<p>点每个阶段看它做了什么。上下文越往后越长，数据越来越偏向 agent 轨迹。</p>
+<div class="stg" id="stB"></div>
+<div class="sec" style="margin-top:16px">
+<div class="panel" id="stD"></div>
+<div class="panel">
+<h3 style="margin-top:0">算力分配（以预训练为 100%）</h3>
+<div class="cb"><span>预训练</span><i style="width:100%"></i><b>100%</b></div>
+<div class="cb"><span>中训练（含 SFT）</span><i style="width:20%"></i><b>20%</b></div>
+<div class="cb"><span>RL（专家 + 蒸馏）</span><i style="width:21%"></i><b>21%</b></div>
+<p class="note" style="margin-top:8px">报告提到整个过程没有 loss 尖峰，RL 阶段的能力增长还没有饱和的迹象。</p>
+<h3>五档推理强度</h3>
+<p style="margin:0">模型被训练成能按 low、medium、high、xhigh、max 五档控制思考长度。报告里，从 low 到 max，内部编程基准提高 18.3 分，输出 token 是原来的 1.5 倍。</p>
+</div>
+</div>
+</div></section>
+
+<style>
+.rw{display:grid;grid-template-columns:4.5em 5em 4.5em minmax(0,1fr) 4.8em;gap:6px;align-items:center;font-size:13.5px;margin:4px 0}.rw b{font:600 13px "JetBrains Mono",monospace;text-align:right}
+.rw .zb{position:relative;height:20px;border-left:1px solid var(--line);border-right:1px solid var(--line)}.rw .zb i{position:absolute;top:2px;bottom:2px;border-radius:3px}.rw .zb i.p{background:var(--mint);border:1px solid var(--mk)}.rw .zb i.n{background:var(--inv)}.rw .zb s{position:absolute;top:0;bottom:0;left:50%;border-left:1px dashed var(--mute)}
+.dom{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px}.dom div{border:1.5px solid var(--ink);border-radius:8px;padding:8px;background:var(--bg);font-size:13.5px}.dom b{font:700 20px "Space Grotesk",sans-serif;margin-right:4px}
+</style>
+<section class="band" id="rl"><div class="wrap">
+<div class="sec">
+<div>
+<h2>后训练：强化学习与多教师蒸馏<span class="tag">训练</span></h2>
+<p>RL 的基本循环：模型在环境里完整做一遍任务（一条轨迹）→ <b>验证器</b>打分 → 把"比同组平均更好"的轨迹里的 token 概率调高。</p>
+<ul class="pts">
+<li><b>任务三件套</b>（Harbor 格式）：Query（目标）、World（可复现的容器 / 桌面环境）、Verifier（测试、状态检查或评分细则，模型看不到）。</li>
+<li><b>组内相对优势</b>：同一个问题采样一组，优势 = 自己的奖励 − 组平均。不需要额外训练价值网络。</li>
+<li><b>CISPO</b>：用"新旧策略概率比"做重要性采样时，把这个权重截断并停止梯度，防止个别 token 主导更新。</li>
+<li><b>奖励塑形</b>：只惩罚长度，模型会改成多调几次工具；M4 同时惩罚长度和交互轮数，结果每轮做得更完整，总 token 少了约 20%。</li>
+<li>关键约束：惩罚上限 C<sub>max</sub> 必须小于成功与失败的奖励差（这里是 1），否则一条又短又失败的轨迹可能排到一条成功但很长的轨迹前面。右边可以试。</li>
+</ul>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">一组 6 条轨迹的奖励塑形</h3>
+<div class="sl"><label for="rlC">惩罚上限 C<sub>max</sub></label><input type="range" id="rlC" min="0.2" max="1.6" step="0.05" value="0.8"><output id="rlCv"></output></div>
+<div class="rw note"><span>成功?</span><span>长度</span><span>塑形后</span><span style="text-align:center">优势（− / +）</span><b style="color:var(--mute)">优势</b></div>
+<div id="rlG"></div>
+<div class="out" id="rlO"></div>
+<p class="note" style="margin-top:8px">点"成功?"可以切换。长度惩罚按组内 25% 分位数为基线，超出部分每 6 万 token 扣 1 分，最多扣 C<sub>max</sub>。数值为示意。</p>
+</div>
+</div>
+<div class="sec" style="margin-top:28px">
+<div>
+<h3 style="margin-top:0">先分开练：28 个领域专家（scale out）</h3>
+<p>把差异很大的任务放在一起训练会互相干扰，所以先从同一个 SFT 起点出发，按领域并行训练 28 个专家，分布在多个集群上。</p>
+<div class="dom">
+<div><b>9</b>编程</div><div><b>6</b>终端与 Agent</div><div><b>4</b>电脑操作</div><div><b>2</b>设计与制品</div><div><b>2</b>科学</div><div><b>2</b>金融</div><div><b>1</b>网络安全</div><div><b>2</b>法律、咨询、电路</div>
+</div>
+</div>
+<div>
+<h3 style="margin-top:0">再合成一个：多教师在线蒸馏 MOPD（scale in）</h3>
+<p>学生模型自己做题；对应领域的专家在<b>同样的上下文</b>里给学生生成的每个 token 打分。每个 token 的信号 = clip(ln p<sub>教师</sub> − ln p<sub>学生</sub>)：正数说明教师更认可这个 token，调高；负数调低。</p>
+<div class="scroll"><table id="mpT"></table></div>
+<p class="note" style="margin-top:6px">截断区间取 ±1，概率为示意值。报告还发现两点：先只在轨迹前段蒸馏、再逐步加长，约 10–15% 的算力就能追回八成以上差距；Muon 动量从 0.95 降到 0.80，训练更稳。</p>
+</div>
+</div>
+</div></section>
+
+<style>
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--soft);stroke-width:4px;font:12px Inter,sans-serif;fill:var(--ink)}
+.sd{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}.sd span{min-width:44px;padding:6px 8px;border-radius:7px;border:1.5px solid var(--ink);text-align:center;font:600 13px "JetBrains Mono",monospace;background:var(--bg)}.sd span.ok{background:var(--mint);color:var(--mk);border-color:var(--mk)}.sd span.no{background:var(--inv);color:var(--invk)}.sd span.bo{border-style:dashed}
+</style>
+<section class="band alt" id="serve"><div class="wrap">
+<div class="sec">
+<div>
+<h2>推理服务：prefill 拼算力，decode 拼带宽<span class="tag">部署</span></h2>
+<ul class="pts">
+<li><b>Prefill</b>：一次性读完整个提示，几千个 token 并行算，通常受<b>算力</b>限制。</li>
+<li><b>Decode</b>：一次只生成一个 token，却要把权重和 KV 读一遍，通常受<b>内存带宽</b>限制。</li>
+<li><b>屋顶线模型</b>：可达算力 = min(峰值算力, 带宽 × 算术强度)。算术强度 = 每读 1 字节做多少次运算。批次越大，同一份权重被更多 token 复用，强度越高。</li>
+<li><b>注意力-FFN 分离</b>（AFD）：把注意力和专家放在不同的卡组里，许多注意力卡的 token 汇集到同一组专家卡，专家一次能处理更多 token，从而越过屋顶线的拐点。</li>
+<li><b>MFlashKV</b>：完整历史存在 SSD 上，HBM 只放索引和热块；索引分支提前两层给出块编号，GPU 自己提交异步读请求，读完再由另一个 kernel 确认数据就绪。</li>
+<li><b>功耗墙</b>：长时间满载会触发降频，而且前一个高功耗 kernel 留下的低频状态会拖慢后面的 kernel。所以 M4 会优化单个 kernel 的能耗，而不只是它自己的速度。</li>
+</ul>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">一个专家的屋顶线（Ascend 950DT 参数）</h3>
+<div class="sl"><label for="rfN">每专家 token 数</label><input type="range" id="rfN" min="0" max="13" step="0.05" value="4"><output id="rfNv"></output></div>
+<div class="fig" id="rfF"><svg id="rfS" role="img" aria-label="可达算力随每专家 token 数变化的屋顶线"></svg></div>
+<div class="out" id="rfO"></div>
+<p class="note" style="margin-top:8px">峰值算力 2 PFLOPS（FP4）、带宽 4 TB/s 取自报告图 1。强度公式来自报告式 (19)；其中每个 FP4 元素按 0.5625 字节计（含每 16 个元素一个 8 位缩放因子），这个取值是我的假设，拐点位置因此是推测。</p>
+</div>
+</div>
+<div class="sec" style="margin-top:28px">
+<div>
+<h3 style="margin-top:0">投机解码：小模型先猜，大模型一次验证</h3>
+<p>一个小的<b>草稿模型</b>先连续猜 k 个 token，大模型用一次前向把它们全部验证：从第一个猜错的位置截断，并在那里补上自己生成的 1 个 token。输出分布和大模型自己生成完全一样，但一次前向能产出好几个 token。</p>
+<p>M4 用一个 5 层的稠密草稿模型 DSpark，在 RL 过程中和主模型一起在线训练；只采样"真实被拒绝的位置"来训练草稿（RAR），让平均接受长度保持在 4.4–4.6（含补上的那个 token）。</p>
+</div>
+<div class="panel">
+<div class="sl"><label for="sdA">单个接受率 α</label><input type="range" id="sdA" min="0.3" max="0.95" step="0.01" value="0.8"><output id="sdAv"></output></div>
+<div class="sl"><label for="sdK">草稿长度 k</label><input type="range" id="sdK" min="1" max="8" step="1" value="4"><output id="sdKv"></output></div>
+<div class="out" id="sdO"></div>
+<div class="row" style="margin-top:10px"><button class="btn pri" id="sdGo">模拟一次验证</button></div>
+<div class="sd" id="sdR"></div>
+<p class="note" style="margin-top:8px">期望产出 = (1 − α<sup>k+1</sup>) / (1 − α)，假设每个位置独立地以概率 α 被接受，并忽略草稿模型本身的耗时。</p>
+</div>
+</div>
+</div></section>
+
+<style>
+.lk{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.lk div{border:1.5px solid var(--ink);border-radius:12px;padding:12px 14px;background:var(--bg)}.lk b{display:block;margin-bottom:4px}.lk a{color:inherit;font-size:14px}
+</style>
+<section class="band" id="link"><div class="wrap">
+<h2>和系统课的交汇：同样的道理，换了尺度</h2>
+<p>读这份报告时会反复遇到 593 / 595 的概念，只是对象从一台电脑换成了几千张卡。</p>
+<div class="lk">
+<div><b>页对齐</b>16 个 token 的 8 位 KV 恰好 4 KiB，一块对应 SSD 的一页，没有读放大。和文件系统按块读写是同一个考虑。<br><a href="/systems#io">→ 文件与 I/O</a></div>
+<div><b>缓存层级</b>HBM 放索引和热块，内存和 SSD 放完整历史；MFlashKV 里有命中、缺失、预留槽位，就是一个缓存。<br><a href="/systems#cache">→ 存储层级与缓存</a></div>
+<div><b>虚拟内存</b>prefill / decode 角色热切换 5–10 秒：启动时预留好虚拟地址范围，只为当前角色映射物理显存。<br><a href="/systems#vm">→ 虚拟内存</a></div>
+<div><b>DMA 与异步 I/O</b>GPU 提交读请求后继续计算，另一个 kernel 再确认完成；训练里用 GPU 的 DMA 拷贝引擎做梯度归约，把算力留给注意力反向。<br><a href="/systems#io">→ 文件与 I/O</a></div>
+<div><b>原子操作与竞态</b>反向传播时，多个 query 会往同一个 KV 的梯度里累加，必须用全局原子加。K、V 共享一个向量，原子写入流量降到 d<sub>k</sub> / (d<sub>k</sub> + d<sub>v</sub>)。<br><a href="/systems#proc">→ 线程与竞态</a></div>
+<div><b>页缓存与检查点</b>启动时把检查点预读进页缓存；保存时先拷进 <code>/dev/shm</code> 里锁定的缓冲区，再由后台进程写盘。<br><a href="/systems#io">→ 文件与 I/O</a></div>
+<div><b>功耗与频率</b>屋顶线之外还有功耗墙：芯片满载时会降频，带宽和算力都打折扣。<br><a href="/systems#xpu">→ CPU、GPU 与总线</a></div>
+</div>
+</div></section>
+
+<style>
+.mapt td:nth-child(2){white-space:nowrap}
+@media(max-width:600px){.stk thead{display:none}.stk tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stk td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stk td::before{content:attr(data-l);color:var(--mute);text-align:left}}
+.lv{display:inline-block;min-width:3.2em;text-align:center;border-radius:99px;padding:0 8px;font-weight:600;font-size:13px;border:1.5px solid var(--ink)}.lv.d{background:var(--mint);color:var(--mk);border-color:var(--mk)}.lv.n{background:var(--inv);color:var(--invk)}
+.recap{background:var(--field);color:var(--fink)}.recap .panel{background:light-dark(#fff,#141414);color:var(--ink);border-color:var(--fink)}
+</style>
+<section class="band recap" id="map"><div class="wrap">
+<h2>知识地图：这份报告覆盖了什么</h2>
+<p style="max-width:72ch">MiniMax-M4 报告是一份前沿技术报告：在<b>系统、稀疏注意力、MoE、低精度和 RL 后训练</b>上非常深，但默认读者已经懂 Transformer 基础，也几乎不谈数据配比细节、scaling law 和安全对齐。下表标出了每个主题的覆盖程度，以及本页对应的位置。</p>
+<div class="panel scroll">
+<table class="mapt stk">
+<thead><tr><th>主题</th><th>报告覆盖</th><th>说明</th><th>本页</th></tr></thead>
+<tbody id="mapB"></tbody>
+</table>
+</div>
+<p class="src">报告里的数字均引自《MiniMax-M4: Scaling Model Intelligence Under Compute Constraints》。标为"示意"的是为了演示手工设定的值；标为"推测"的是我根据报告数字做的推算。</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmtB=b=>b<1e3?`${b.toFixed(0)} B`:b<1e6?`${(b/1e3).toFixed(b<1e4?1:0)} KB`:b<1e9?`${(b/1e6).toFixed(b<1e7?1:0)} MB`:b<1e12?`${(b/1e9).toFixed(b<1e10?1:0)} GB`:b<1e15?`${(b/1e12).toFixed(b<1e13?1:0)} TB`:`${(b/1e15).toFixed(1)} PB`;
+const rng=seed=>{let s=seed%2147483647||7;return()=>(s=s*16807%2147483647)/2147483647};
+
+/* ---------- tokenizer + sampling ---------- */
+{
+const V=['Mini','Max','-','M','4','1','M','是','一个','混合','专家','模型','，','支持','上下文','注意力','的','token','The',' ','capital','of','France','is','Paris','大','语言','训练','推理','我','你','好','学习','计算机','系统'];
+const id=s=>{let h=0;for(const c of s)h=(h*131+c.codePointAt(0))%100000;return h+1000};
+const tok=t=>{const out=[];let i=0;const vs=[...new Set(V)].sort((a,b)=>b.length-a.length);
+while(i<t.length){const v=vs.find(x=>t.startsWith(x,i));if(v){out.push([v,id(v),0]);i+=v.length;continue}
+const m=t.slice(i).match(/^[A-Za-z]+|^\d+|^./u)[0];
+if(/^[A-Za-z]+$/.test(m)&&m.length>3){for(let j=0;j<m.length;j+=3)out.push([m.slice(j,j+3),id(m.slice(j,j+3)),0])}
+else out.push([m,id(m),/^[A-Za-z0-9]+$/.test(m)?0:1]);i+=m.length}
+return out};
+const drawT=()=>{const t=tok($('tkIn').value);$('tkOut').innerHTML=t.map(([s,n,b])=>`<span class="${b?'b':''}">${s===' '?'␣':s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}<small>${n}</small></span>`).join('');
+$('tkN').textContent=`${[...$('tkIn').value].length} 个字符 → ${t.length} 个 token。虚线框是不在示意词表里、被单独切出来的字符。`};
+$('tkIn').oninput=drawT;drawT();
+const C=[[' Paris',6.2],[' a',3.1],[' the',2.8],[' located',2.4],[' not',1.2],[' Lyon',1.0],[' one',0.6],[' known',0.3]];
+let picked=-1;
+const dist=()=>{const T=+$('smT').value,P=+$('smP').value;const z=C.map(c=>Math.exp(c[1]/T));const s=z.reduce((a,b)=>a+b,0);const p=z.map(x=>x/s);
+const ord=p.map((x,i)=>i).sort((a,b)=>p[b]-p[a]);const keep=new Set();let acc=0;for(const i of ord){keep.add(i);acc+=p[i];if(acc>=P)break}
+const ks=[...keep].reduce((a,i)=>a+p[i],0);return {p,keep,q:p.map((x,i)=>keep.has(i)?x/ks:0)}};
+const drawS=()=>{$('smTv').textContent=(+$('smT').value).toFixed(2);$('smPv').textContent=(+$('smP').value).toFixed(2);
+const {p,keep,q}=dist();
+$('smB').innerHTML=C.map((c,i)=>`<div class="pb${i===picked?' pick':''}"><span>${c[0].replace(' ','␣')}</span><i class="${keep.has(i)?'':'off'}" style="width:${Math.max(.5,p[i]*100)}%"></i><b>${(keep.has(i)?q[i]:p[i]).toFixed(3)}</b></div>`).join('')};
+$('smT').oninput=()=>{picked=-1;drawS()};$('smP').oninput=()=>{picked=-1;drawS()};
+$('smGo').onclick=()=>{const {q}=dist();let r=Math.random(),i=0;for(;i<q.length-1;i++){r-=q[i];if(r<=0)break}picked=i;$('smO').textContent=`抽到：「${C[i][0].trim()}」`;drawS()};
+drawS();
+}
+
+/* ---------- multimodal ---------- */
+{
+let video=false;
+const draw=()=>{const W=+$('mmW').value,H=+$('mmH').value,F=+$('mmF').value;
+$('mmWv').textContent=W;$('mmHv').textContent=H;$('mmFv').textContent=F;
+const w=Math.max(28,Math.round(W/28)*28),h=Math.max(28,Math.round(H/28)*28);
+const gw=w/28,gh=h/28,per=gw*gh,cf=video?Math.ceil(F/2):1,tot=per*cf,patch=(w/14)*(h/14)*cf;
+const raw=video?(w/14)*(h/14)*F:(w/14)*(h/14);
+$('mmI').classList.toggle('pri',!video);$('mmV').classList.toggle('pri',video);$('mmFr').hidden=!video;
+const sc=Math.max(1,Math.ceil(Math.max(gw,gh)/48));const cw=Math.ceil(gw/sc),ch=Math.ceil(gh/sc);
+$('mmG').style.gridTemplateColumns=`repeat(${cw},minmax(0,1fr))`;$('mmG').style.aspectRatio=`${w}/${h}`;$('mmG').innerHTML='<i></i>'.repeat(cw*ch);
+$('mmS').innerHTML=`<span>对齐后 <b>${w}×${h}</b></span><span>${video?`压缩帧 <b>${cf}</b>`:''}</span><span>ViT patch <b>${patch.toLocaleString()}</b></span><span>语言模型 token <b>${tot.toLocaleString()}</b></span><span>相对逐${video?'帧':''}切块 <b>1/${Math.round(raw/tot)}</b></span>`};
+['mmW','mmH','mmF'].forEach(k=>$(k).oninput=draw);
+$('mmI').onclick=()=>{video=false;draw()};$('mmV').onclick=()=>{video=true;draw()};
+draw();
+}
+
+/* ---------- attention ---------- */
+{
+const T=['小明','把','苹果','给了','小红','，','她','很','开心'];
+const HD=[['指代','她 → 小红'],['前一个词','只看左边'],['句首汇聚','注意力汇点']];
+const S=(h,i,j)=>{if(h===0){if(T[i]==='她'){if(j===4)return 4;if(j===0)return 2.6}if(T[i]==='开心'){if(j===6)return 3;if(j===4)return 2.2}return j===i?1:j===i-1?.8:.3}
+if(h===1)return j===i-1?4:j===i?1.2:0;return j===0?3:j===i?1.5:.4};
+let hd=0,q=6,noscale=false;
+const W=i=>{const z=[];for(let j=0;j<=i;j++)z.push(Math.exp(S(hd,i,j)*(noscale?3:1)));const s=z.reduce((a,b)=>a+b,0);return z.map(x=>x/s)};
+const draw=()=>{
+$('atH').innerHTML=HD.map((h,k)=>`<button class="btn${k===hd?' pri':''}" data-h="${k}">头 ${k+1}：${h[0]}</button>`).join('');
+$('atS').textContent=noscale?'恢复 √d 缩放':'去掉 √d 缩放';$('atS').classList.toggle('on',noscale);
+let m='<div class="h"></div>'+T.map(t=>`<div class="h">${t}</div>`).join('');
+T.forEach((t,i)=>{const w=W(i);m+=`<div class="h rl${i===q?' sel':''}" data-q="${i}">${t}</div>`+T.map((_,j)=>j>i?'<div class="mask"></div>':`<div data-q="${i}" class="${i===q?'sel':''}" style="background:color-mix(in srgb,var(--mint) ${Math.round(w[j]*100)}%,var(--bg));${w[j]>.45?'color:#0b0b0b':''}">${i===q?w[j].toFixed(2):''}</div>`).join('')});
+$('atM').innerHTML=m;
+const w=W(q);const top=w.indexOf(Math.max(...w));
+$('atB').innerHTML=`<div class="out">Query「${T[q]}」在头 ${hd+1}（${HD[hd][1]}）里最关注「${T[top]}」，权重 ${w[top].toFixed(2)}。${noscale?'去掉缩放后分布明显更尖：几乎所有权重都压在一个 token 上。':''}</div>`};
+$('atH').onclick=e=>{const b=e.target.closest('[data-h]');if(b){hd=+b.dataset.h;draw()}};
+$('atM').onclick=e=>{const c=e.target.closest('[data-q]');if(c){q=+c.dataset.q;draw()}};
+$('atS').onclick=()=>{noscale=!noscale;draw()};
+draw();
+}
+
+/* ---------- KV cache ---------- */
+{
+const D=[['MHA','128 个 KV 头 · BF16',68*128*256*2*2],['GQA-8','8 个 KV 头 · BF16',68*8*256*2*2],['MQA','1 个 KV 头 · BF16',68*256*2*2],['M4 MSA2','共享 K/V · 8 位',68*256]];
+const HBM=144e9,lo=6,hi=15;
+const pos=b=>Math.min(100,Math.max(0,(Math.log10(b)-lo)/(hi-lo)*100));
+const draw=()=>{const L=2**+$('kvL').value,C=+$('kvC').value;
+$('kvLv').textContent=L>=1048576?'1M':`${L/1024}K`;$('kvCv').textContent=C;
+$('kvB').innerHTML=D.map(([n,s,b])=>{const t=b*L*C;return `<div class="kvr"><span>${n}<small>${s} · ${fmtB(b)}/token</small></span><div class="bar"><i class="${t>HBM?'over':''}" style="width:${pos(t)}%"></i><s style="left:${pos(HBM)}%"></s></div><b>${fmtB(t)}</b></div>`}).join('');
+const m4=D[3][2]*L,mha=D[0][2]*L;
+$('kvO').innerHTML=`一个 ${$('kvLv').textContent} 上下文的请求：M4 约 <b>${fmtB(m4)}</b>，MHA 约 <b>${fmtB(mha)}</b>（${Math.round(mha/m4)} 倍）。一张 144 GB 的卡里，M4 最多能放 <b>${Math.floor(HBM/m4)}</b> 个这样的请求，MHA 是 <b>${Math.floor(HBM/mha)}</b> 个（不算权重）。`};
+$('kvL').oninput=draw;$('kvC').oninput=draw;draw();
+}
+
+/* ---------- sparse attention ---------- */
+{
+const NB=96;let seed=11,sc=[];
+const gen=()=>{const r=rng(seed);const hs=[0,1,2].map(()=>[Math.floor(r()*80)+4,1.5+r()*1.5]);sc=Array.from({length:NB},(_,b)=>r()*.6+hs.reduce((a,[c,h])=>a+h*Math.exp(-((b-c)**2)/(2*2.2**2)),0))};
+const draw=()=>{const k=+$('spK').value;$('spKv').textContent=k;
+const fixed=new Set([0,NB-2,NB-1]);const rest=[...Array(NB).keys()].filter(b=>!fixed.has(b)).sort((a,b)=>sc[b]-sc[a]).slice(0,k);const sel=new Set(rest);
+const mx=Math.max(...sc);
+$('spG').innerHTML=sc.map((s,b)=>fixed.has(b)?`<i class="f">${b}</i>`:sel.has(b)?`<i class="s">${b}</i>`:`<i style="background:color-mix(in srgb,var(--ink) ${Math.round(s/mx*35)}%,var(--bg))"></i>`).join('');
+const n=(k+fixed.size)*16;
+$('spS').innerHTML=`<span>参与注意力 <b>${n}</b> / ${NB*16} token</span><span>比例 <b>${(n/(NB*16)*100).toFixed(1)}%</b></span><span>真实规模：1M 上下文里只看 2,048 个，约 <b>0.2%</b></span>`};
+$('spK').oninput=draw;$('spR').onclick=()=>{seed+=7;gen();draw()};
+gen();draw();
+}
+
+/* ---------- MoE ---------- */
+{
+const E=384,K=4,TPR=200;let pop,b,cnt,dir,on=true,loads,hist,rr;
+const reset=()=>{rr=rng(5);const rk=[...Array(E).keys()].sort(()=>rr()-.5);pop=new Array(E);rk.forEach((e,r)=>pop[e]=1.3/(1+r/10));b=new Array(E).fill(0);cnt=new Array(E).fill(0);dir=new Array(E).fill(0);loads=new Array(E).fill(0);hist=[];draw()};
+const round=()=>{const ld=new Array(E).fill(0);
+for(let t=0;t<TPR;t++){const top=[-1,-1,-1,-1],tv=[-1e9,-1e9,-1e9,-1e9];
+for(let e=0;e<E;e++){const v=pop[e]+rr()+b[e];if(v>tv[3]){let p=3;while(p>0&&v>tv[p-1]){tv[p]=tv[p-1];top[p]=top[p-1];p--}tv[p]=v;top[p]=e}}
+for(const e of top)ld[e]++}
+const mean=TPR*K/E;
+if(on)for(let e=0;e<E;e++){const d=Math.sign(ld[e]-mean);if(d===0)continue;if(d===dir[e])cnt[e]=Math.min(cnt[e]+1,9);else{cnt[e]=0;dir[e]=d}b[e]-=d*0.005*(1+cnt[e])}
+hist.push(Math.max(...ld)/mean);if(hist.length>60)hist.shift();return ld};
+const draw=()=>{const mx=Math.max(1,...loads);
+$('moG').innerHTML=loads.map(l=>`<i style="background:color-mix(in srgb,var(--ink) ${Math.round(l/mx*100)}%,var(--bg))"></i>`).join('');
+const tot=loads.reduce((a,c)=>a+c,0),mean=tot/E,idle=loads.filter(l=>l===0).length;
+$('moS').innerHTML=tot?`<span>最忙专家 <b>${mx}</b> 个 token</span><span>平均 <b>${mean.toFixed(1)}</b></span><span>比值 <b>${(mx/mean).toFixed(1)}×</b></span><span>空闲专家 <b>${idle}</b></span>`:'<span>还没有发送 token</span>';
+const hm=Math.max(4,...hist);$('moH').innerHTML=hist.map(h=>`<i style="height:${h/hm*100}%" title="${h.toFixed(1)}×"></i>`).join('');
+$('moB').textContent=on?'偏置负载均衡：开':'偏置负载均衡：关';$('moB').classList.toggle('on',on)};
+$('moR').onclick=()=>{loads=new Array(E).fill(0);for(let i=0;i<10;i++){const ld=round();ld.forEach((l,e)=>loads[e]+=l)}draw()};
+$('moB').onclick=()=>{on=!on;if(!on){b.fill(0);cnt.fill(0);dir.fill(0)}draw()};
+$('moZ').onclick=reset;
+reset();
+}
+
+/* ---------- params ---------- */
+{
+const EXP=3*7168*5120,ML=64;
+const routed=EXP*384*ML,shared=EXP*ML,other=66e9-5*EXP*ML,TOT=routed+shared+other;
+const parts=[['路由专家（384 × 64 层）',routed,'var(--mint)'],['共享专家（64 层）',shared,'var(--inv)'],['注意力、稠密层、嵌入等（推测）',other,'repeating-linear-gradient(45deg,var(--line) 0 4px,transparent 4px 8px)']];
+$('paT').innerHTML=parts.map(([,v,c])=>`<i style="width:${Math.max(.6,v/TOT*100)}%;background:${c}"></i>`).join('');
+$('paL').innerHTML=parts.map(([n,v,c])=>`<div><i style="background:${c}"></i><span>${n}</span><b>${(v/1e9).toFixed(0)}B · ${(v/TOT*100).toFixed(1)}%</b></div>`).join('')+`<div><i style="background:var(--bg)"></i><span>每个 token 激活（报告值）</span><b>66B · 2.4%</b></div>`;
+const P=[['全部 BF16',v=>v*2],['全部 FP8',v=>v],['M4 方式：专家 FP4，其余 FP8',v=>routed*.5+(v-routed)]];
+let cur=2;
+const draw=()=>{$('paP').innerHTML=P.map((p,i)=>`<button class="btn${i===cur?' pri':''}" data-i="${i}">${p[0]}</button>`).join('');
+const by=P[cur][1](TOT);$('paO').innerHTML=`权重约 <b>${fmtB(by)}</b>，至少需要 <b>${Math.ceil(by/144e9)}</b> 张 144 GB 的卡才放得下。`};
+$('paP').onclick=e=>{const x=e.target.closest('[data-i]');if(x){cur=+x.dataset.i;draw()}};
+draw();
+}
+
+/* ---------- precision ---------- */
+{
+const F=[['FP32',1,8,23,'范围约 ±3.4×10³⁸，约 7 位十进制精度。训练里的主权重（master weights）常用它。'],['BF16',1,8,7,'范围和 FP32 一样，精度只有约 2–3 位十进制。M4 反向传播的矩阵乘用它。'],['FP8 E4M3',1,4,3,'最大约 448。M4 的注意力投影、共享专家、稀疏注意力的 qkv 用它，KV cache 也存成 8 位。'],['FP4 E2M1',1,2,1,'只有 ±{0, 0.5, 1, 1.5, 2, 3, 4, 6}，必须配合块缩放。M4 的路由专家用它。']];
+let f=3;
+const drawF=()=>{$('pfT').innerHTML=F.map((x,i)=>`<button class="btn${i===f?' pri':''}" data-i="${i}">${x[0]}</button>`).join('');
+const [n,s,e,m,t]=F[f];$('pfB').innerHTML='<i class="s">S</i>'+'<i class="e">E</i>'.repeat(e)+'<i class="m">M</i>'.repeat(m);
+$('pfI').innerHTML=`<b>${n}</b>：${s + e + m} 位 = 1 符号 + ${e} 指数 + ${m} 尾数。${t} 存 10 亿个参数需要 <b>${((s+e+m)/8).toFixed(1)} GB</b>。`};
+$('pfT').onclick=e=>{const x=e.target.closest('[data-i]');if(x){f=+x.dataset.i;drawF()}};
+const G=[0,.5,1,1.5,2,3,4,6];
+const q4=v=>{const a=Math.abs(v);let best=0;for(const g of G)if(Math.abs(g-a)<Math.abs(best-a))best=g;return Math.sign(v)*best};
+let seed=3,out=true,w=[];
+const gen=()=>{const r=rng(seed);w=Array.from({length:16},()=>{const u=Math.max(1e-9,r()),v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)*.4});if(out)w[5]=3.2};
+const quant=bs=>{const o=[];for(let i=0;i<16;i+=bs){const blk=w.slice(i,i+bs);const s=Math.max(...blk.map(Math.abs))/6||1;blk.forEach(x=>o.push(q4(x/s)*s))}return o};
+const rmse=o=>Math.sqrt(o.reduce((a,x,i)=>a+(x-w[i])**2,0)/16);
+const drawQ=()=>{const a=quant(16),b=quant(4);const row=(n,arr,ref)=>`<div class="h">${n}</div>`+arr.map((x,i)=>`<div class="${ref&&Math.abs(x-w[i])>.1?'bad':''}">${x.toFixed(2)}</div>`).join('');
+$('pqG').innerHTML=row('原始值',w)+row('整组一个缩放',a,1)+row('每 4 个一个缩放',b,1);
+$('pqS').innerHTML=`<span>整组缩放误差（RMSE） <b>${rmse(a).toFixed(3)}</b></span><span>块缩放误差 <b>${rmse(b).toFixed(3)}</b></span>`;
+$('pqO').textContent=out?'离群值：有':'离群值：无';$('pqO').classList.toggle('on',out)};
+$('pqO').onclick=()=>{out=!out;gen();drawQ()};$('pqN').onclick=()=>{seed+=5;gen();drawQ()};
+drawF();gen();drawQ();
+}
+
+/* ---------- parallelism ---------- */
+{
+const L=[[1,9],[10,18],[19,26],[27,35],[36,43],[44,52],[53,60],[61,68]];
+const S={DP:[i=>`完整模型<br>第 ${i+1} 份数据`,'每一步结束时，8 份梯度做 all-reduce 求平均。实现简单，但每张卡都要放下整个模型。'],
+TP:[i=>`每个矩阵的<br>第 ${i+1}/8 列`,'每一层内部都要交换激活（all-reduce），通信非常频繁，所以一般只在同一台机器内部用。'],
+PP:[i=>`第 ${L[i][0]}–${L[i][1]} 层`,'相邻两段之间只传激活，通信量小；代价是流水线气泡，见下面的模拟。'],
+EP:[i=>`专家 ${i*48}–${i*48+47}`,'384 个专家分到 8 张卡，每张 48 个。token 先 all-to-all 发给对应专家所在的卡，算完再发回来（dispatch / combine）。'],
+CP:[i=>`序列第 ${i+1}/8 段<br>约 131K token`,'1M 的序列切成 8 段。注意力需要看前文，所以各段之间要交换 K/V；M4 让这部分通信和索引分支的计算重叠。']};
+let cur='EP';
+const draw=()=>{$('gpT').innerHTML=Object.keys(S).map(k=>`<button class="btn${k===cur?' pri':''}" data-k="${k}">${k}</button>`).join('');
+$('gpG').innerHTML=[...Array(8).keys()].map(i=>`<div><b>GPU ${i}</b>${S[cur][0](i)}</div>`).join('');$('gpO').textContent=S[cur][1]};
+$('gpT').onclick=e=>{const x=e.target.closest('[data-k]');if(x){cur=x.dataset.k;draw()}};
+draw();
+const pp=()=>{const p=+$('ppP').value,m=+$('ppM').value;$('ppPv').textContent=p;$('ppMv').textContent=m;
+const T=2*(m+p-1);const g=$('ppG');g.style.gridTemplateColumns=`4.2em repeat(${T},minmax(18px,1fr))`;g.style.minWidth=`${60+T*20}px`;
+let h='';for(let s=0;s<p;s++){const row=new Array(T).fill('');for(let i=0;i<m;i++){row[s+i]=`F${i+1}`;row[(m+p-1)+(p-1-s)+i]=`B${i+1}`}
+h+=`<span>阶段 ${s+1}</span>`+row.map(c=>c?`<i class="${c[0]}">${c.slice(1)}</i>`:'<i></i>').join('')}
+g.innerHTML=h;const bub=(p-1)/(m+p-1);
+$('ppS').innerHTML=`<span>气泡比例 <b>${(bub*100).toFixed(0)}%</b></span><span>${bub>.3?'微批次太少，大量时间在空等':'空等已经比较少'}</span>`};
+$('ppP').oninput=pp;$('ppM').oninput=pp;pp();
+}
+
+/* ---------- training stages ---------- */
+{
+const ST=[['预训练','24K',['上下文 24K。语料包括网页、书籍、论文、PDF、代码、视频，从第一天起图文交织（原生多模态）。','稀疏注意力 MSA2 从头开始用，不是后加的。','学习率用 WSD（预热 → 平台 → 衰减），峰值 2×10⁻⁵，权重衰减 0.1；ViT 的学习率是主干的 1/10。']],
+['中训练 1','192K',['上下文扩到 192K，大规模加入 agent 轨迹数据。','仍保留大量自然语料：长文档提供长程依赖，也防止遗忘通用能力。','轨迹数据经过过滤、去重、去污染（防止混入评测题），有缺陷的轮次在损失里屏蔽掉。']],
+['中训练 2','1M',['上下文扩到 1M，学习率保持不变。','用 YaRN 缩放 RoPE 频率，每一阶段都相对最初的 24K 设定，而不是在上一阶段基础上叠加。','从这里开始量化感知训练（QAT），5 层的草稿模型 DSpark 也开始和主模型联合训练。']],
+['SFT','1M',['以轨迹为主的监督微调，ChatML 格式。','覆盖几十种外部 agent 框架（如 Claude Code、Codex、OpenCode），以及五档推理强度。','目的是给 RL 一个稳定的冷启动起点。']],
+['RL 专家','28 个',['28 个领域专家从同一个 SFT 起点出发，在多个集群上并行训练。','算法 CISPO，训练用 FP4，和线上推理一致。','奖励来自可验证的结果：测试通过、最终状态检查、评分细则；再叠加长度和轮数惩罚。','任务由 MSynth 自动合成，再经过 Mill 的出题、解题、审题循环，减少误判和奖励漏洞。']],
+['MOPD 合并','1 个',['学生自己采样，对应领域的专家逐 token 打分，用对数概率差做优势。','先只蒸馏轨迹前段，再逐步加长（staged horizon expansion）。','合并后的模型在多个领域追平甚至略超单个专家；专家训练加蒸馏一共只用了预训练 21% 的算力。']]];
+let cur=0;
+const draw=()=>{$('stB').innerHTML=ST.map((s,i)=>`<button class="${i===cur?'cur':''}" data-i="${i}">${s[0]}<small>${s[1]}</small></button>`).join('');
+const s=ST[cur];$('stD').innerHTML=`<h3 style="margin-top:0">${s[0]} · ${s[1]}</h3><ul class="pts">${s[2].map(x=>`<li>${x}</li>`).join('')}</ul>`};
+$('stB').onclick=e=>{const x=e.target.closest('[data-i]');if(x){cur=+x.dataset.i;draw()}};
+draw();
+}
+
+/* ---------- RL reward shaping + MOPD ---------- */
+{
+const Lk=[40,65,90,120,150,210];let ok=[1,0,1,1,0,1];
+const q25=(()=>{const s=[...Lk].sort((a,b)=>a-b);const pos=(s.length-1)*.25,lo=Math.floor(pos);return s[lo]+(s[lo+1]-s[lo])*(pos-lo)})();
+const draw=()=>{const C=+$('rlC').value;$('rlCv').textContent=C.toFixed(2);
+const sh=Lk.map((l,i)=>ok[i]-Math.min(C,Math.max(0,l-q25)/60));const mean=sh.reduce((a,b)=>a+b,0)/sh.length;const adv=sh.map(x=>x-mean);const am=Math.max(.01,...adv.map(Math.abs));
+$('rlG').innerHTML=Lk.map((l,i)=>{const a=adv[i],w=Math.abs(a)/am*50;return `<div class="rw"><button class="btn${ok[i]?' pri':''}" data-i="${i}" style="min-height:36px;padding:0 8px">${ok[i]?'成功':'失败'}</button><span class="mono">${l}K</span><span class="mono">${sh[i].toFixed(2)}</span><span class="zb"><s></s><i class="${a>=0?'p':'n'}" style="${a>=0?`left:50%;width:${w}%`:`left:${50-w}%;width:${w}%`}"></i></span><b>${a>=0?'+':''}${a.toFixed(2)}</b></div>`}).join('');
+const minS=Math.min(...sh.filter((_,i)=>ok[i]),Infinity),maxF=Math.max(...sh.filter((_,i)=>!ok[i]),-Infinity);
+$('rlO').innerHTML=minS===Infinity||maxF===-Infinity?'需要组里同时有成功和失败的轨迹，才能比较两者的排序。':minS>maxF?`排序正确：最差的成功轨迹（${minS.toFixed(2)}）仍高于最好的失败轨迹（${maxF.toFixed(2)}）。C<sub>max</sub> &lt; 1 时这一点总能保证。`:`<b>排序被破坏</b>：有失败轨迹（${maxF.toFixed(2)}）的分数高过了成功轨迹（${minS.toFixed(2)}），模型会被鼓励"短而错"。把 C<sub>max</sub> 降到 1 以下即可修复。`};
+$('rlC').oninput=draw;$('rlG').onclick=e=>{const x=e.target.closest('[data-i]');if(x){ok[+x.dataset.i]^=1;draw()}};
+draw();
+const M=[['def',.9,.92],[' sort',.2,.7],['(',.95,.97],['arr',.4,.05],[')',.97,.98]];
+$('mpT').innerHTML='<tr><th>学生生成的 token</th><th>学生概率</th><th>教师概率</th><th>ln 差</th><th>优势（截断 ±1）</th></tr>'+M.map(([t,s,te])=>{const g=Math.log(te/s),a=Math.max(-1,Math.min(1,g));return `<tr><td class="mono">${t.replace(' ','␣')}</td><td class="mono">${s.toFixed(2)}</td><td class="mono">${te.toFixed(2)}</td><td class="mono">${g.toFixed(2)}</td><td class="mono" style="font-weight:600">${a>=0?'+':''}${a.toFixed(2)}${Math.abs(g)>1?'（已截断）':''}</td></tr>`}).join('');
+}
+
+/* ---------- roofline ---------- */
+{
+const h=7168,f=5120,b4=.5625,c=b4*h+2*b4*f+2*h,Imax=6*h*f/c,nh=3*b4*h*f/c,PK=2e15,BW=4e12;
+const I=n=>Imax*n/(n+nh),A=n=>Math.min(PK,BW*I(n));
+const ridge=(()=>{const r=PK/BW;return r*nh/(Imax-r)})();
+const s=$('rfS');
+const draw=()=>{const n=2**+$('rfN').value;$('rfNv').textContent=n<10?n.toFixed(1):Math.round(n).toLocaleString();
+const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;const m={l:52,r:14,t:16,b:34};
+const x=v=>m.l+(Math.log2(v))/13*(W-m.l-m.r),y=v=>H-m.b-(Math.log10(v)-12.5)/(15.6-12.5)*(H-m.t-m.b);
+let d='';for(let k=0;k<=130;k++){const v=2**(k/10);d+=(k?'L':'M')+x(v).toFixed(1)+' '+y(A(v)).toFixed(1)}
+const xt=(W<520?[1,16,256,4096]:[1,4,16,64,256,1024,4096]).map(v=>`<text x="${x(v)}" y="${H-12}" text-anchor="middle">${v>=1024?v/1024+'K':v}</text>`).join('');
+const yt=[1e13,1e14,1e15].map(v=>`<text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${v>=1e15?v/1e15+'P':v/1e12+'T'}</text><line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`).join('');
+s.innerHTML=`${yt}<line x1="${m.l}" x2="${W-m.r}" y1="${y(PK)}" y2="${y(PK)}" stroke="var(--ink)" stroke-dasharray="5 4"/><text x="${W-m.r}" y="${y(PK)-6}" text-anchor="end">峰值 2 PFLOPS</text>
+<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2.5"/><line x1="${x(ridge)}" x2="${x(ridge)}" y1="${y(PK)}" y2="${H-m.b}" stroke="var(--mute)" stroke-dasharray="2 4"/><text x="${x(ridge)+6}" y="${H-m.b-8}">拐点 ≈ ${Math.round(ridge)}</text>
+<circle cx="${x(n)}" cy="${y(A(n))}" r="7" fill="var(--mint)" stroke="#0b0b0b" stroke-width="2"/>${xt}<text x="${(W+m.l)/2}" y="${H-1}" text-anchor="middle" style="font-size:11px">每个专家一次处理的 token 数（对数）</text>`;
+const a=A(n),mb=BW*I(n)<PK;
+$('rfO').innerHTML=`算术强度 <b>${I(n).toFixed(0)}</b> FLOP/字节 → ${mb?'<b>受内存带宽限制</b>':'<b>受算力限制</b>'}，可达 <b>${(a/1e12).toFixed(0)}</b> TFLOPS，利用率 <b>${(a/PK*100).toFixed(0)}%</b>。${mb?'单个请求解码时每个专家只分到几个 token，大部分时间在等权重读进来。':'token 足够多，读一次权重能做足够多的计算。'}`};
+const ro=new ResizeObserver(draw);ro.observe(s);$('rfN').oninput=draw;draw();
+}
+
+/* ---------- speculative decoding ---------- */
+{
+const draw=()=>{const a=+$('sdA').value,k=+$('sdK').value;$('sdAv').textContent=a.toFixed(2);$('sdKv').textContent=k;
+const E=(1-a**(k+1))/(1-a);$('sdO').innerHTML=`每次大模型前向平均产出 <b>${E.toFixed(2)}</b> 个 token（最多 ${k+1} 个）。如果验证一次的耗时和普通解码一步差不多，速度上限约为 <b>${E.toFixed(1)}×</b>（推测，未计草稿开销）。`};
+$('sdA').oninput=draw;$('sdK').oninput=draw;
+$('sdGo').onclick=()=>{const a=+$('sdA').value,k=+$('sdK').value;let h='',acc=0,rej=false;
+for(let i=0;i<k;i++){if(!rej&&Math.random()<a){acc++;h+=`<span class="ok">草稿 ${i+1}</span>`}else if(!rej){rej=true;h+=`<span class="no">草稿 ${i+1} ✗</span>`}else h+=`<span style="opacity:.35">草稿 ${i+1}</span>`}
+h+=`<span class="bo">主模型 +1</span>`;$('sdR').innerHTML=h+`<span style="border:0;background:none">本次产出 ${acc+1} 个</span>`};
+draw();
+}
+
+/* ---------- knowledge map ---------- */
+{
+const R=[['分词 / 词表','没讲','n','报告没有介绍 tokenizer 和词表大小。','#tok'],
+['嵌入、输出头、采样','提到','','只给了评测时的温度 1.0、top-p 0.95。','#tok'],
+['多模态编码','中等','','ViT、3D RoPE、时空 token 压缩都有细节。','#mm'],
+['注意力基础','默认已懂','n','Q/K/V、softmax、多头都没有解释。','#attn'],
+['位置编码 RoPE / YaRN','中等','','部分维度 RoPE、YaRN 扩长，以及值向量不加旋转的原因。','#attn'],
+['KV cache 与 MQA','深入','d','共享 KV、8 位存储、4 KiB 对齐。','#kv'],
+['稀疏注意力','深入','d','核心创新：两个分支、细粒度块、索引提前两层、kernel 设计。','#sparse'],
+['MoE 路由与负载均衡','深入','d','偏置均衡、视觉的专家选择、热门专家实时复制。','#moe'],
+['归一化、激活、残差','提到','','只出现名字：RMSNorm、SwiGLU、QK-Norm。',''],
+['优化器','深入','d','Muon 的缩放、参数划分、新的 Newton–Schulz 系数。','#para'],
+['数值精度与 QAT','深入','d','FP4 / FP8 / BF16 的分工和前后向精度对齐。','#prec'],
+['分布式训练与容错','深入','d','PP+EP+CP、1F1B 交错、上下文并行通信重叠、agent 诊断。','#para'],
+['预训练数据与 scaling law','很少','n','数据只有一段描述；没有 scaling law 和配比实验。','#stages'],
+['长上下文扩展与中训练','中等','','三阶段、长度分桶、YaRN 设定。','#stages'],
+['RL 与蒸馏','深入','d','任务合成、CISPO、奖励塑形、28 个专家、MOPD。','#rl'],
+['推理服务','深入','d','KV 落盘、AFD、功耗感知、megakernel、投机解码。','#serve'],
+['评测方法','中等','','结果表很全，协议在附录，主要是 agent 类评测。',''],
+['安全与对齐','几乎没有','n','只提到数据过滤和"safety alignment"一词。',''],
+['微调方法、RAG、agent 应用开发','没讲','n','LoRA、检索增强、提示工程不在报告范围内。','']];
+$('mapB').innerHTML=R.map(([t,l,c,d,h])=>`<tr><td>${t}</td><td><span class="lv ${c}">${l}</span></td><td>${d}</td><td>${h?`<a href="${h}" style="color:inherit">${h.slice(1)}</a>`:'—'}</td></tr>`).join('');
+}
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stk td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</body>
+</html>

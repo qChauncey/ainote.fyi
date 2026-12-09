@@ -508,6 +508,17 @@ svg text{paint-order:stroke;stroke:var(--soft);stroke-width:4px;font:12px "Famil
 <tr><td>DSpark</td><td>独立小模型（约 5 层）</td><td>一次前向出整块，Markov 头顺序修正</td><td>按置信度和负载动态决定，常见 4–6</td><td>要训练草稿模型</td><td>高并发线上服务</td><td>多一个模型的显存和训练成本</td></tr>
 <tr><td>DFlash</td><td>独立块扩散小模型（约 5 层）</td><td>一次前向同时填满整块</td><td>块大小 10–16</td><td>要训练草稿模型</td><td>单用户低延迟、长草稿</td><td>并发高时，验证长草稿的代价变大（推测）</td></tr>
 </tbody></table></div>
+<h3>额外内存占用</h3>
+<p>每种方式都会多占三类内存：草稿的<b>权重</b>、草稿自己的 <b>KV cache</b>，以及验证时多出来的激活和 logits。差别主要在前两项。显存紧张的本地部署里，这部分会直接挤掉专家缓存或 KV cache，所以"加速"有时要拿可放的上下文长度来换。</p>
+<div class="scroll"><table class="spt">
+<thead><tr><th>方式</th><th>额外权重</th><th>额外 KV / 状态</th><th>实例</th></tr></thead>
+<tbody>
+<tr><td>MTP</td><td>一个预测层。大 MoE 模型里它本身也是 MoE 层，并不小</td><td>预测层自己那一层的 KV，约等于主模型多一层（推测）</td><td>DeepSeek-V3：主模型 671B，MTP 模块 14B，约 2%。Strata 跑 Qwen3.8-Flash-Next 时，MTP 草稿层占约 0.7–1 GiB 显存，不用它时这部分显存还给专家缓存</td></tr>
+<tr><td>MTP + n-gram</td><td>同 MTP；查表不需要任何权重</td><td>查表只存上下文的 token 编号，1M token 约 4 MB（推测）</td><td>Strata 为每种查表窗口长度各准备一个 CUDA graph，每个约 20–35 MiB</td></tr>
+<tr><td>DSpark</td><td>约 5 层的草稿主干，加低秩 Markov 头（秩 256）和置信头；嵌入和输出头与主模型共享、冻结</td><td>草稿主干自己的 KV</td><td>Markov 头参数 ≈ 2 × 词表 × 256：15 万词表约 7,800 万参数，BF16 约 150 MB（推测）</td></tr>
+<tr><td>DFlash</td><td>约 5 层的块扩散模型；嵌入和输出头与主模型共享、冻结</td><td>主模型的上下文特征被投影成草稿每一层的 K/V 存起来，随上下文一起增长</td><td>Qwen4-35B-A3B 的 DFlash2：3.95 亿参数、5 层 GQA，Q4 打包 405 MB，选择器也量化后 223 MB。Qwen3.8-Flash-Next 的 DFlash2：Strata 调过的版本 0.34 GB，原版下载 1.2 GB</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:8px">验证缓冲对所有方式都一样：每个请求每步要算 k+1 个位置的 logits。按 k = 16、词表 15 万、BF16 估算，约 5 MB；并发 64 时约 300 MB（推测）。</p>
 <h3>几个公开数字</h3>
 <ul class="pts">
 <li><b>DFlash</b>：Qwen3-8B 上平均加速 4.86 倍、平均接受长度 6.49；同条件下 EAGLE-3（树宽 60）是 2.02 倍、3.40。</li>
@@ -515,7 +526,7 @@ svg text{paint-order:stroke;stroke:var(--soft);stroke-width:4px;font:12px "Famil
 <li><b>n-gram 查表</b>：在改代码任务里，输出和提示的重合度越高，加速越明显，重合很高时能超过 EAGLE / EAGLE-3。</li>
 <li><b>MiniMax-M4</b> 的草稿模型也叫 DSpark（5 层稠密），在 RL 过程中和主模型一起在线训练（见上一节）。本地推理引擎 Strata 用的是 MTP + 查表：MTP 每次最多猜 3 个，平均每次前向产出 2.4–3.2 个 token；前文重复时，查表最多再猜 5 个，只在测得划算时启用，改代码快 6%–11%。</li>
 </ul>
-<p class="src">来源：<a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3 技术报告</a> · <a href="https://github.com/apoorvumang/prompt-lookup-decoding">Prompt Lookup Decoding</a> · <a href="https://arxiv.org/abs/2601.11580">Speculative Decoding: Performance or Illusion?</a> · <a href="https://arxiv.org/abs/2607.05147">DSpark 论文</a> · <a href="https://www.lmsys.org/blog/2026-07-06-dspark-sglang">DSpark in SGLang</a> · <a href="https://arxiv.org/abs/2602.06036">DFlash 论文</a> · <a href="https://github.com/Niko1221/Strata/blob/main/docs/HOW_IT_WORKS.md">Strata：How it works</a></p>
+<p class="src">来源：<a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3 技术报告</a> · <a href="https://github.com/apoorvumang/prompt-lookup-decoding">Prompt Lookup Decoding</a> · <a href="https://arxiv.org/abs/2601.11580">Speculative Decoding: Performance or Illusion?</a> · <a href="https://arxiv.org/abs/2607.05147">DSpark 论文</a> · <a href="https://www.lmsys.org/blog/2026-07-06-dspark-sglang">DSpark in SGLang</a> · <a href="https://arxiv.org/abs/2602.06036">DFlash 论文</a> · <a href="https://github.com/Niko1221/Strata/blob/main/docs/HOW_IT_WORKS.md">Strata：How it works</a> · <a href="https://github.com/Niko1221/Strata/blob/main/docs/QWEN4_35B.md">Strata：Qwen4-35B-A3B</a> · <a href="https://github.com/Niko1221/Strata/blob/main/docs/MAC.md">Strata：Mac</a> · <a href="https://github.com/Niko1221/Strata/blob/main/docs/DETAILS.md">Strata：Details</a> · <a href="https://huggingface.co/deepseek-ai/DeepSeek-V3">DeepSeek-V3 模型卡</a></p>
 </div></section>
 
 

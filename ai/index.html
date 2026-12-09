@@ -66,7 +66,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 <div><b>2.74T</b><span>总参数</span></div><div><b>66B</b><span>每个 token 激活的参数</span></div><div><b>1M</b><span>上下文窗口（token）</span></div><div><b>68</b><span>层，其中前 4 层稠密</span></div><div><b>384 + 1</b><span>路由专家 + 共享专家，每 token 选 4 个</span></div>
 </div>
 <nav class="stack" aria-label="本章结构">
-<a class="slab" style="--i:0" href="#p-serve"><b>推理部署</b><span>推理服务</span><i>5</i></a>
+<a class="slab" style="--i:0" href="#p-serve"><b>推理部署</b><span>推理服务 · 加速方式对比</span><i>5</i></a>
 <a class="slab" style="--i:1" href="#p-train"><b>训练</b><span>分布式训练 · 训练流程 · 后训练</span><i>4</i></a>
 <a class="slab" style="--i:2" href="#p-cap"><b>模型容量</b><span>混合专家 MoE · 参数规模 · 数值精度</span><i>3</i></a>
 <a class="slab" style="--i:3" href="#p-attn"><b>注意力与记忆</b><span>注意力 · KV cache · 稀疏注意力</span><i>2</i></a>
@@ -418,7 +418,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 </div>
 </div></section>
 
-<section class="part" id="p-serve" aria-labelledby="p-serve-h"><div class="wrap"><span class="pn" aria-hidden="true">5</span><div><h2 id="p-serve-h">推理部署</h2><p>模型上线以后的瓶颈：prefill 与 decode、屋顶线、投机解码。</p><ol><li><a href="#serve">推理服务</a></li></ol></div></div></section>
+<section class="part" id="p-serve" aria-labelledby="p-serve-h"><div class="wrap"><span class="pn" aria-hidden="true">5</span><div><h2 id="p-serve-h">推理部署</h2><p>模型上线以后的瓶颈：prefill 与 decode、屋顶线、投机解码，以及几种投机解码做法的对比。</p><ol><li><a href="#serve">推理服务</a></li><li><a href="#spec">加速方式对比</a></li></ol></div></div></section>
 
 <style>
 .fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -451,6 +451,7 @@ svg text{paint-order:stroke;stroke:var(--soft);stroke-width:4px;font:12px "Famil
 <h3 style="margin-top:0">投机解码：小模型先猜，大模型一次验证</h3>
 <p>一个小的<b>草稿模型</b>先连续猜 k 个 token，大模型用一次前向把它们全部验证：从第一个猜错的位置截断，并在那里补上自己生成的 1 个 token。输出分布和大模型自己生成完全一样，但一次前向能产出好几个 token。</p>
 <p>M4 用一个 5 层的稠密草稿模型 DSpark，在 RL 过程中和主模型一起在线训练；只采样"真实被拒绝的位置"来训练草稿（RAR），让平均接受长度保持在 4.4–4.6（含补上的那个 token）。</p>
+<p>草稿从哪来有好几种做法，下一节 <a href="#spec">加速方式对比</a> 专门比较 MTP、n-gram、DSpark 和 DFlash。</p>
 </div>
 <div class="panel">
 <div class="sl"><label for="sdA">单个接受率 α</label><input type="range" id="sdA" min="0.3" max="0.95" step="0.01" value="0.8"><output id="sdAv"></output></div>
@@ -462,6 +463,61 @@ svg text{paint-order:stroke;stroke:var(--soft);stroke-width:4px;font:12px "Famil
 </div>
 </div>
 </div></section>
+
+<style>
+.spt{min-width:760px}.spt td,.spt th{font-size:14px}.spt td:first-child{font-weight:500;white-space:nowrap}
+.spr{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.6em 4.2em;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.spr .tl2{display:flex;height:24px;border-radius:5px;overflow:hidden;border:1px solid var(--line-strong);background:var(--bg)}
+.spr .tl2 i{display:block;height:100%}.spr .tl2 .d{background:repeating-linear-gradient(45deg,var(--mint) 0 4px,var(--bg) 4px 7px)}.spr .tl2 .v{background:var(--inv)}
+.spr b{font:500 14px "IBM Plex Mono",monospace;text-align:right;white-space:nowrap}.spr small{display:block;color:var(--mute);font-size:13px}
+.spr.best b:last-of-type{background:var(--mint);color:var(--mk);border-radius:4px;padding:0 4px}
+.spr.hd{margin-bottom:0}
+.how{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:12px}.how div{border:1px solid var(--line-strong);border-radius:var(--r-sm,8px);padding:12px 14px;background:var(--bg);font-size:14px}.how b{display:block;font-size:16px;margin-bottom:4px}
+.tk{display:flex;flex-wrap:wrap;gap:3px;margin:6px 0 4px}.tk i{font:500 12px/1 "IBM Plex Mono",monospace;font-style:normal;padding:5px 6px;border-radius:4px;border:1px solid var(--line-strong)}.tk i.a{background:var(--mint);color:var(--mk);border-color:var(--mk)}.tk i.p{border-style:dashed;color:var(--mute)}
+@media(max-width:560px){.spr{grid-template-columns:minmax(0,1fr) 4.2em 4em}.spr .tl2{grid-column:1/-1;grid-row:2}.spr.hd{display:none}}
+</style>
+<section class="band" id="spec"><div class="wrap">
+<div class="sec">
+<div>
+<h2>加速方式对比：MTP、MTP + n-gram、DSpark、DFlash</h2>
+<p>这四种都属于投机解码：先用便宜的办法猜出几个 token，再让大模型一次前向全部验证。验证规则保证输出分布和大模型自己生成完全一样，所以它们比的不是质量，而是<b>草稿从哪来、一次能猜多长、猜得准不准、猜的代价多大</b>。</p>
+<p>每一步能产出多少 token，取决于两件事：一是从第一个草稿起，连续被接受的有多长（接受长度 τ，含大模型补上的那 1 个）；二是"猜一次 + 验证一次"花多少时间。速度 ≈ τ ÷ 每步耗时。</p>
+<div class="how">
+<div><b>MTP（多 token 预测）</b>模型自带一个轻量预测层，预训练时就一起训练。它接着主模型最后一层的隐藏状态，一个接一个地往后猜。DeepSeek-V3 的每个 MTP 模块只有一层；它多预测 1 个 token，第二个 token 的接受率在 85%–90%，解码速度约为原来的 1.8 倍。</div>
+<div><b>MTP + n-gram</b>再加一个不用训练的"查表"草稿：如果最近几个 token 在前文里出现过，就把前文里紧接着的那一段直接当草稿（prompt lookup）。改代码、总结、引用原文时，输出和输入重合很多，这种草稿几乎零成本又很准；重合少时就退回 MTP。</div>
+<div><b>DSpark</b>DeepSeek 的独立草稿模型。一个并行主干一次前向给出整块草稿，再用一个很轻的 Markov 头按顺序补上"前一个草稿 token 对后一个的影响"。置信头估计每个位置被接受的概率，调度器据此决定每个请求这一步验证几个：负载低时多验证，并发高时少验证。</div>
+<div><b>DFlash</b>块扩散草稿模型。整块位置先全是"掩码"，一次前向同时把整块（Qwen3 上是 16 个）填出来，不再一个接一个地猜。它把大模型 5 层的隐藏状态压成上下文特征，注入草稿每一层的 K/V；块的第一个位置是上一步确定的 token，作为锚点。</div>
+</div>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">示意模型：同一台机器上，四种方式每一步的时间与产出</h3>
+<div class="sl"><label for="spO">前后文重合度</label><input type="range" id="spO" min="0" max="0.9" step="0.05" value="0.2"><output id="spOv"></output></div>
+<div class="sl"><label for="spB">并发请求数</label><input type="range" id="spB" min="0" max="6" step="1" value="0"><output id="spBv"></output></div>
+<div class="spr hd note"><span>方式</span><span>一步的时间：斜纹 = 猜，黑 = 验证</span><b style="color:var(--mute)">τ</b><b style="color:var(--mute)">速度</b></div>
+<div id="spRows"></div>
+<div class="out" id="spOut"></div>
+<p class="note" style="margin-top:8px">参数为示意值，只用来展示规律：以大模型一次前向为 1 个时间单位；MTP 每猜一个约 0.06，DSpark 一块约 0.12，DFlash 一块约 0.10，查表几乎为 0；验证每多一个 token，成本随并发数线性增加。逐位置接受率按公开结果的大致量级设定（MTP 约 2.9、DFlash 约 5.6、DSpark 约 6.3），不是实测。</p>
+</div>
+</div>
+<h3>一张表看区别</h3>
+<div class="scroll"><table class="spt">
+<thead><tr><th>方式</th><th>草稿来源</th><th>怎么出草稿</th><th>一次猜几个</th><th>要不要训练</th><th>擅长</th><th>短板</th></tr></thead>
+<tbody>
+<tr><td>MTP</td><td>模型自带的预测层</td><td>逐个串行，每猜一个跑一次</td><td>1–3</td><td>预训练时一起训</td><td>通用，不额外占模型</td><td>草稿短；越往后越不准</td></tr>
+<tr><td>MTP + n-gram</td><td>预测层 + 前文里的重复片段</td><td>查表命中就整段抄，没命中用 MTP</td><td>命中时更长</td><td>n-gram 不需要</td><td>改代码、引用、总结</td><td>内容不重复时几乎没有额外收益</td></tr>
+<tr><td>DSpark</td><td>独立小模型（约 5 层）</td><td>一次前向出整块，Markov 头顺序修正</td><td>按置信度和负载动态决定，常见 4–6</td><td>要训练草稿模型</td><td>高并发线上服务</td><td>多一个模型的显存和训练成本</td></tr>
+<tr><td>DFlash</td><td>独立块扩散小模型（约 5 层）</td><td>一次前向同时填满整块</td><td>块大小 10–16</td><td>要训练草稿模型</td><td>单用户低延迟、长草稿</td><td>并发高时，验证长草稿的代价变大（推测）</td></tr>
+</tbody></table></div>
+<h3>几个公开数字</h3>
+<ul class="pts">
+<li><b>DFlash</b>：Qwen3-8B 上平均加速 4.86 倍、平均接受长度 6.49；同条件下 EAGLE-3（树宽 60）是 2.02 倍、3.40。</li>
+<li><b>DSpark</b>：在 Qwen3-4B 的 GSM8K 上，接受长度 EAGLE-3 为 5.14、DFlash 为 5.40、DSpark 为 6.11。上线到 DeepSeek-V4 后，与生产环境的 MTP-1 相比，在吞吐相同时，单用户速度提高 60%–85%（V4-Flash）。负载适中时，每个请求的验证预算从 MTP-1 的 2 个 token 增加到 4–6 个，并随并发升高而减少。</li>
+<li><b>n-gram 查表</b>：在改代码任务里，输出和提示的重合度越高，加速越明显，重合很高时能超过 EAGLE / EAGLE-3。</li>
+<li><b>MiniMax-M4</b> 的草稿模型也叫 DSpark（5 层稠密），在 RL 过程中和主模型一起在线训练（见上一节）。本地推理引擎 Strata 用的是 MTP + 查表：MTP 每次最多猜 3 个，平均每次前向产出 2.4–3.2 个 token；前文重复时，查表最多再猜 5 个，只在测得划算时启用，改代码快 6%–11%。</li>
+</ul>
+<p class="src">来源：<a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3 技术报告</a> · <a href="https://github.com/apoorvumang/prompt-lookup-decoding">Prompt Lookup Decoding</a> · <a href="https://arxiv.org/abs/2601.11580">Speculative Decoding: Performance or Illusion?</a> · <a href="https://arxiv.org/abs/2607.05147">DSpark 论文</a> · <a href="https://www.lmsys.org/blog/2026-07-06-dspark-sglang">DSpark in SGLang</a> · <a href="https://arxiv.org/abs/2602.06036">DFlash 论文</a> · <a href="https://github.com/Niko1221/Strata/blob/main/docs/HOW_IT_WORKS.md">Strata：How it works</a></p>
+</div></section>
+
 
 <section class="part" id="p-ref" aria-labelledby="p-ref-h"><div class="wrap"><span class="pn" aria-hidden="true">附</span><div><h2 id="p-ref-h">附录</h2><p>这一章和计算机系统的联系，以及 MiniMax-M4 报告覆盖范围的对照表。</p><ol><li><a href="#link">与计算机系统的联系</a></li><li><a href="#map">知识地图</a></li></ol></div></div></section>
 
@@ -741,6 +797,24 @@ h+=`<span class="bo">主模型 +1</span>`;$('sdR').innerHTML=h+`<span style="bor
 draw();
 }
 
+/* ---------- speculative decoding methods compared (toy model) ---------- */
+{
+const tau=p=>{let t=1,c=1;for(const x of p){c*=x;t+=c}return t};
+const MTP=[.85,.75,.65],NG=new Array(8).fill(.95),DS=[...Array(7)].map((_,i)=>.97-.02*i),DF=[...Array(15)].map((_,i)=>Math.max(.2,.92-.03*i));
+const draw=()=>{const ov=+$('spO').value,b=2**+$('spB').value;$('spOv').textContent=Math.round(ov*100)+'%';$('spBv').textContent=b;
+const ver=k=>1+0.008*b*(k+1);const base=1/ver(0);
+const M=[];
+M.push(['不加速','每步 1 个 token',0,ver(0),1]);
+M.push(['MTP','串行猜 3 个',.06*3,ver(3),tau(MTP)]);
+{const dm=.06*3,vm=ver(3),tm=tau(MTP),dn=.005,vn=ver(8),tn=tau(NG);M.push(['MTP + n-gram',`查表命中 ${Math.round(ov*100)}%`,ov*dn+(1-ov)*dm,ov*vn+(1-ov)*vm,ov*tn+(1-ov)*tm])}
+{let best=null;for(let k=1;k<=7;k++){const d=.12+.005*k,v=ver(k),t=tau(DS.slice(0,k)),sp=t/(d+v);if(!best||sp>best[4]/(best[2]+best[3]))best=['DSpark',`这一步验证 ${k} 个`,d,v,t]}M.push(best)}
+M.push(['DFlash','一块 15 个',.10,ver(15),tau(DF)]);
+const sp=M.map(m=>m[4]/(m[2]+m[3])/base);const mx=Math.max(...M.map(m=>m[2]+m[3]));const bi=sp.indexOf(Math.max(...sp));
+$('spRows').innerHTML=M.map((m,i)=>`<div class="spr${i===bi?' best':''}"><span>${m[0]}<small>${m[1]}</small></span><span class="tl2"><i class="d" style="width:${m[2]/mx*100}%"></i><i class="v" style="width:${m[3]/mx*100}%"></i></span><b>${m[4].toFixed(1)}</b><b>${sp[i].toFixed(2)}×</b></div>`).join('');
+$('spOut').innerHTML=`当前条件下最快的是 <b>${M[bi][0]}</b>（约 ${sp[bi].toFixed(2)} 倍）。${sp[M.length-1]<1?'并发很高时，大模型已经算力吃满，验证每多一个 token 都要付出真实的计算：DFlash 的长草稿甚至比不加速还慢，而 DSpark 会把验证长度缩短到划算的程度。':b>=16?'并发高时，大模型已经接近算力上限，验证每多一个 token 都要付出真实的计算，所以长草稿不再划算；能按负载缩短验证长度的方式更占优。':ov>=.5?'前后文重合度高时，查表草稿又长又几乎免费，MTP + n-gram 追了上来。':'单用户、内容不重复时，验证几乎免费（受带宽限制），一次猜得越长越准越好，块草稿的优势最大。'}`};
+$('spO').oninput=draw;$('spB').oninput=draw;draw();
+}
+
 /* ---------- knowledge map ---------- */
 {
 const R=[['分词 / 词表','没讲','n','报告没有介绍 tokenizer 和词表大小。','#tok'],
@@ -759,6 +833,7 @@ const R=[['分词 / 词表','没讲','n','报告没有介绍 tokenizer 和词表
 ['长上下文扩展与中训练','中等','','三阶段、长度分桶、YaRN 设定。','#stages'],
 ['RL 与蒸馏','深入','d','任务合成、CISPO、奖励塑形、28 个专家、MOPD。','#rl'],
 ['推理服务','深入','d','KV 落盘、AFD、功耗感知、megakernel、投机解码。','#serve'],
+['投机解码的不同做法','只讲自己的','','只介绍了自己的 DSpark 草稿模型和 RAR 训练；MTP、n-gram、DFlash 的对比来自其他论文。','#spec'],
 ['评测方法','中等','','结果表很全，协议在附录，主要是 agent 类评测。',''],
 ['安全与对齐','几乎没有','n','只提到数据过滤和"safety alignment"一词。',''],
 ['微调方法、RAG、agent 应用开发','没讲','n','LoRA、检索增强、提示工程不在报告范围内。','']];

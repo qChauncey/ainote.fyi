@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI 架构 · ainote</title>
-<meta name="description" content="以 MiniMax-M4 技术报告为案例的大模型架构互动笔记：分词、注意力、KV cache、稀疏注意力、MoE、FP4、分布式训练、RL 后训练与推理服务。">
+<meta name="description" content="以 MiniMax-M4 技术报告为案例的大模型架构互动笔记：分词、注意力、KV cache、稀疏注意力、MoE、FP4、分布式训练、RL 后训练、LoRA / QLoRA 微调与推理服务。">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -67,7 +67,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 </div>
 <nav class="stack" aria-label="本章结构">
 <a class="slab" style="--i:0" href="#p-serve"><b>推理部署</b><span>推理服务 · 加速方式对比</span><i>5</i></a>
-<a class="slab" style="--i:1" href="#p-train"><b>训练</b><span>分布式训练 · 训练流程 · 后训练</span><i>4</i></a>
+<a class="slab" style="--i:1" href="#p-train"><b>训练</b><span>分布式训练 · 训练流程 · 后训练 · 微调</span><i>4</i></a>
 <a class="slab" style="--i:2" href="#p-cap"><b>模型容量</b><span>混合专家 MoE · 参数规模 · 数值精度</span><i>3</i></a>
 <a class="slab" style="--i:3" href="#p-attn"><b>注意力与记忆</b><span>注意力 · KV cache · 稀疏注意力</span><i>2</i></a>
 <a class="slab" style="--i:4" href="#p-in"><b>输入与输出</b><span>分词与采样 · 多模态输入</span><i>1</i></a>
@@ -311,7 +311,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 </div>
 </div></section>
 
-<section class="part" id="p-train" aria-labelledby="p-train-h"><div class="wrap"><span class="pn" aria-hidden="true">4</span><div><h2 id="p-train-h">训练</h2><p>怎样把训练切到成千上万张卡上，从预训练一路走到强化学习和蒸馏。</p><ol><li><a href="#para">分布式训练</a></li><li><a href="#stages">训练流程</a></li><li><a href="#rl">后训练</a></li></ol></div></div></section>
+<section class="part" id="p-train" aria-labelledby="p-train-h"><div class="wrap"><span class="pn" aria-hidden="true">4</span><div><h2 id="p-train-h">训练</h2><p>怎样把训练切到成千上万张卡上，从预训练一路走到强化学习和蒸馏，以及只改一小部分参数的微调。</p><ol><li><a href="#para">分布式训练</a></li><li><a href="#stages">训练流程</a></li><li><a href="#rl">后训练</a></li><li><a href="#lora">LoRA 与 QLoRA</a></li></ol></div></div></section>
 
 <style>
 .gpus{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}.gpus div{border:1.5px solid var(--ink);border-radius:8px;padding:8px;background:var(--bg);font-size:13px;min-height:64px}.gpus b{display:block;font:500 13px "IBM Plex Mono",monospace;color:var(--mute)}
@@ -416,6 +416,104 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 <p class="note" style="margin-top:6px">截断区间取 ±1，概率为示意值。报告还发现两点：先只在轨迹前段蒸馏、再逐步加长，约 10–15% 的算力就能追回八成以上差距；Muon 动量从 0.95 降到 0.80，训练更稳。</p>
 </div>
 </div>
+</div></section>
+
+<style>
+.lrr{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 5.6em;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.lrr .bar{position:relative;display:flex;height:24px;background:var(--bg);border:1px solid var(--line-strong);border-radius:5px;overflow:hidden}
+.lrr .bar i{display:block;height:100%;min-width:2px}
+.lrr i.w,.lgd i.w{background:var(--mint)}.lrr i.g,.lgd i.g{background:repeating-linear-gradient(45deg,var(--mint) 0 4px,var(--bg) 4px 7px)}
+.lrr i.o,.lgd i.o{background:var(--inv)}.lrr i.a,.lgd i.a{background:repeating-linear-gradient(-45deg,var(--inv) 0 2px,var(--bg) 2px 5px)}
+.lrr .bar s{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--ink)}
+.lrr b{font:500 14px "IBM Plex Mono",monospace;text-align:right;white-space:nowrap}.lrr b.ov{text-decoration:line-through;color:var(--mute)}
+.lrr small{display:block;color:var(--mute);font-size:13px}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:6px 0 2px}.lgd span{display:inline-flex;align-items:center;gap:5px}.lgd i{display:inline-block;width:16px;height:12px;border:1px solid var(--line-strong);border-radius:2px}
+.lofig{width:100%;max-width:440px;display:block;margin:14px 0 4px}
+.lofig text{font:500 13px "Familjen Grotesk","PingFang SC",sans-serif;fill:currentColor}.lofig .m{font-family:"IBM Plex Mono",monospace;font-size:12px}
+.nfq{width:100%;display:block;margin-top:6px}.nfq text{font:500 12px "Familjen Grotesk","PingFang SC",sans-serif;fill:currentColor}
+@media(max-width:560px){.lrr{grid-template-columns:minmax(0,1fr) 5.6em}.lrr .bar{grid-column:1/-1;grid-row:2}}
+</style>
+<section class="band alt" id="lora"><div class="wrap">
+<div class="sec">
+<div>
+<h2>微调：LoRA 与 QLoRA</h2>
+<p>预训练和 RL 会更新全部参数。如果只是想让一个现成模型学会某种格式、某个领域或某种语气，全量微调就太贵了：每个参数除了权重本身，还要存梯度和优化器状态。混合精度加 Adam 时，每个参数约占 16 字节，8B 模型光这一项就超过 120 GB。</p>
+<svg class="lofig" viewBox="0 0 400 180" role="img" aria-label="LoRA 结构：输入 x 同时经过冻结的 W 和低秩支路 A、B，两路相加得到输出 h">
+<defs><marker id="loAr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" style="fill:var(--ink)"/></marker>
+<pattern id="loHt" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" style="fill:var(--bg)"/><rect width="3" height="7" style="fill:var(--line)"/></pattern></defs>
+<g style="stroke:var(--ink);stroke-width:1.5;fill:none">
+<path d="M34 92H56V42H86" marker-end="url(#loAr)"/><path d="M56 92V140H86" marker-end="url(#loAr)"/>
+<path d="M198 42H318V78" marker-end="url(#loAr)"/><path d="M198 140H222" marker-end="url(#loAr)"/><path d="M244 140H318V106" marker-end="url(#loAr)"/>
+<path d="M332 92H368" marker-end="url(#loAr)"/></g>
+<circle cx="20" cy="92" r="14" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.5"/><text x="20" y="97" text-anchor="middle">x</text>
+<rect x="88" y="6" width="110" height="72" rx="4" style="fill:url(#loHt);stroke:var(--ink);stroke-width:1.5"/>
+<text x="143" y="38" text-anchor="middle">W（冻结）</text><text class="m" x="143" y="56" text-anchor="middle">d × k</text>
+<rect x="88" y="131" width="110" height="18" rx="3" style="fill:var(--mint);stroke:var(--mk);stroke-width:1.5"/><text class="m" x="143" y="144" text-anchor="middle" style="fill:var(--mk)">A：r × k</text>
+<rect x="224" y="112" width="18" height="56" rx="3" style="fill:var(--mint);stroke:var(--mk);stroke-width:1.5"/><text class="m" x="233" y="178" text-anchor="middle">B：d × r</text>
+<text class="m" x="282" y="132" text-anchor="middle">× α/r</text>
+<circle cx="318" cy="92" r="13" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.5"/><text x="318" y="97" text-anchor="middle">+</text>
+<text x="386" y="97" text-anchor="middle">h</text>
+</svg>
+<p class="note" style="margin-top:0">斜纹 = 冻结，不更新；绿色 = 训练的参数。梯度要穿过 W 往前传，但不计算、也不保存 W 自己的梯度。</p>
+<ul class="pts">
+<li><b>LoRA 的出发点</b>：微调带来的权重变化 ΔW 通常是低秩的，可以用两个很窄的矩阵相乘来近似。所以不改 W，而是在旁边加一条支路：<b>h = W·x + (α/r)·B·A·x</b>。r 是秩，常用 8–64；α 是缩放系数。</li>
+<li><b>初始化</b>：A 随机，B 全零，所以训练开始时 B·A = 0，模型和原模型完全一样，训练从原模型平滑地出发。</li>
+<li><b>只训练 A、B</b>：W 冻结，不需要它的梯度和优化器状态，省下的主要是这两项。一个 4096 × 4096 的矩阵有 1,678 万个参数；r = 16 时，A、B 加起来只有 13 万个。</li>
+<li><b>部署</b>：可以把 (α/r)·B·A 加回 W，推理时没有任何额外开销；也可以把适配器单独存成几十 MB 的文件，一个底座同时挂多个适配器、按请求切换。</li>
+<li><b>挂在哪些矩阵上</b>：LoRA 原论文只挂在注意力的 q、v 上；QLoRA 论文发现，挂到<b>所有线性层</b>（包括 MLP）才能追平全量微调，而且这时 r 的大小对效果影响不大。</li>
+<li><b>QLoRA</b> 再往前一步：冻结的底座不再用 BF16 存，而是存成 4 位的 <b>NF4</b>；计算时临时反量化成 BF16，梯度穿过它，只更新 BF16 的 LoRA。再配上双重量化和分页优化器（下面细讲）。</li>
+</ul>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">显存估算：训练时权重 + 梯度 + 优化器状态</h3>
+<div class="row" id="loM" style="margin-bottom:6px"></div>
+<div class="sl"><label for="loR">秩 r</label><input type="range" id="loR" min="1" max="8" step="1" value="4"><output id="loRv"></output></div>
+<div class="row" style="margin:6px 0"><button class="btn on" id="loT">挂在：所有线性层</button><button class="btn on" id="loD">双重量化：开</button></div>
+<div class="row" id="loG" style="margin-bottom:4px"><span class="note">一张卡的显存：</span></div>
+<div class="lgd"><span><i class="w"></i>底座权重</span><span><i class="g"></i>梯度</span><span><i class="o"></i>优化器状态</span><span><i class="a"></i>LoRA（含梯度与优化器）</span><span><i style="border:0;border-left:2px dashed var(--ink);width:2px"></i>一张卡</span></div>
+<div id="loB"></div>
+<div class="out" id="loO"></div>
+<p class="note" style="margin-top:8px">模型结构按 Llama 3.x 的公开配置（层数、隐藏维度、MLP 维度、KV 维度、词表 128,256）计算，总参数与官方标称一致。按混合精度 Adam 计：每个训练参数 16 字节（BF16 权重 2 + 梯度 2 + FP32 主权重和两份动量 12）。QLoRA 只量化 Transformer 块里的线性层，嵌入和输出头保留 BF16。激活值、CUDA 上下文和框架开销都没算，它们随序列长度和批大小变化，实际要再留出余量。不同论文的记账方式不同，所以和论文数字会有出入。</p>
+</div>
+</div>
+
+<div class="sec" style="margin-top:28px">
+<div>
+<h3 style="margin-top:0">QLoRA 的三个做法</h3>
+<ul class="pts">
+<li><b>分组缩放</b>：每 64 个权重一组，除以组内绝对值最大的那个数，缩放到 [−1, 1]，再取 16 档里最近的一档，存 4 位编号。每组额外存一个缩放因子。</li>
+<li><b>NF4（4 位 NormalFloat）</b>：预训练权重大致服从正态分布，集中在 0 附近。均匀的 16 档在两端浪费了很多档位；NF4 按正态分布的分位数放档，中间密、两端疏，让每一档被用到的次数大致相同，并且 0 能被精确表示。论文称它对正态分布的权重是信息论意义上最优的。右边可以比较误差。</li>
+<li><b>双重量化</b>：每 64 个权重一个 FP32 缩放因子，平摊下来每个参数多 32 / 64 = 0.5 位。把这些缩放因子再按 256 个一组量化成 8 位：8 / 64 + 32 / (64 × 256) ≈ 0.127 位，每个参数省下约 0.37 位，65B 模型约省 3 GB。</li>
+<li><b>分页优化器</b>：长序列的一个批次可能让显存瞬间冲高、直接 OOM。分页优化器借助 NVIDIA 统一内存，在显存不够时把优化器状态自动换到 CPU 内存，用到时再换回来。这和操作系统的虚拟内存换页是同一个想法。</li>
+<li><b>代价</b>：4 位只是存储格式，每次矩阵乘之前都要把权重反量化成 BF16，所以 QLoRA 每一步比 LoRA 慢。用时间换显存。</li>
+</ul>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">同样是 16 档：均匀 4 位 vs NF4</h3>
+<svg class="nfq" id="nfS" viewBox="0 0 400 168" role="img" aria-label="缩放后权重的分布直方图，以及均匀 16 档和 NF4 16 档的位置"></svg>
+<div class="row" style="margin-top:6px"><button class="btn" id="nfR">换一组权重</button></div>
+<div class="out" id="nfO"></div>
+<p class="note" style="margin-top:8px">直方图是 12,800 个标准正态随机数按每组 64 个缩放到 [−1, 1] 之后的分布。"均匀"取 −1 到 1 之间等距的 16 个点；NF4 的 16 个值来自 bitsandbytes 的实现。误差以原始权重的标准差为单位。</p>
+</div>
+</div>
+
+<h3>三种做法对比</h3>
+<div class="scroll"><table class="spt">
+<thead><tr><th></th><th>全量微调</th><th>LoRA</th><th>QLoRA</th></tr></thead>
+<tbody>
+<tr><td>训练哪些参数</td><td>全部</td><td>目标矩阵旁边的 A、B</td><td>同 LoRA</td></tr>
+<tr><td>底座权重</td><td>BF16，会被更新</td><td>BF16，冻结</td><td>NF4，冻结</td></tr>
+<tr><td>每个底座参数的显存</td><td>约 16 字节</td><td>2 字节</td><td>约 0.52 字节（4.127 位）</td></tr>
+<tr><td>训练速度</td><td>基准</td><td>更快：不算底座的权重梯度。GPT-3 175B 上吞吐高约 25%</td><td>比 LoRA 慢：每次都要反量化</td></tr>
+<tr><td>效果</td><td>上限</td><td>多数任务接近全量；挂到所有线性层更稳</td><td>论文中与 16 位全量微调、16 位 LoRA 持平</td></tr>
+<tr><td>产出</td><td>整个模型的新副本</td><td>几 MB 到几百 MB 的适配器</td><td>适配器；推理时底座可以继续用 4 位，也可以合并回高精度</td></tr>
+</tbody></table></div>
+<h3>几个公开数字</h3>
+<ul class="pts">
+<li><b>LoRA</b>：在 GPT-3 175B 上（r = 4，只挂 q、v），训练显存从 1.2 TB 降到 350 GB，检查点从 350 GB 降到 35 MB，可训练参数约少 1 万倍；效果与全量微调相当或更好，推理没有额外延迟。</li>
+<li><b>QLoRA</b>：把 65B 模型微调的平均显存需求从超过 780 GB 降到 48 GB 以内，一张 48 GB 的卡就能跑，并在 16 位全量微调的效果上没有损失。用它训练的 Guanaco 在单卡上训练 24 小时，在 Vicuna 基准上达到 ChatGPT 的 99.3%。</li>
+</ul>
+<p class="src">来源：<a href="https://arxiv.org/abs/2106.09685">LoRA 论文</a> · <a href="https://arxiv.org/abs/2305.14314">QLoRA 论文</a> · <a href="https://github.com/bitsandbytes-foundation/bitsandbytes">bitsandbytes</a> · <a href="https://huggingface.co/meta-llama/Llama-3.2-1B">Llama 3.2 1B</a> · <a href="https://huggingface.co/meta-llama/Llama-3.2-3B">Llama 3.2 3B</a> · <a href="https://huggingface.co/meta-llama/Llama-3.1-8B">Llama 3.1 8B</a> · <a href="https://huggingface.co/meta-llama/Llama-3.1-70B">Llama 3.1 70B</a></p>
 </div></section>
 
 <section class="part" id="p-serve" aria-labelledby="p-serve-h"><div class="wrap"><span class="pn" aria-hidden="true">5</span><div><h2 id="p-serve-h">推理部署</h2><p>模型上线以后的瓶颈：prefill 与 decode、屋顶线、投机解码，以及几种投机解码做法的对比。</p><ol><li><a href="#serve">推理服务</a></li><li><a href="#spec">加速方式对比</a></li></ol></div></div></section>
@@ -826,6 +924,64 @@ $('spOut').innerHTML=`当前条件下最快的是 <b>${M[bi][0]}</b>（约 ${sp[
 $('spO').oninput=draw;$('spB').oninput=draw;draw();
 }
 
+/* ---------- LoRA / QLoRA memory model ---------- */
+{
+const MD=[['1B',2048,16,8192,512,1],['3B',3072,28,8192,1024,1],['8B',4096,32,14336,1024,0],['70B',8192,80,28672,1024,0]];
+const NM=['Llama 3.2 1B','Llama 3.2 3B','Llama 3.1 8B','Llama 3.1 70B'];
+const VOC=128256,GPU=[16,24,48,80];
+let m=2,all=true,dq=true,g=1;
+const fP=n=>n>=1e9?(n/1e9).toFixed(2)+'B':n>=1e6?(n/1e6).toFixed(n>=1e8?0:1)+'M':(n/1e3).toFixed(0)+'K';
+const fG=b=>b>=1e11?(b/1e9).toFixed(0)+' GB':b>=1e9?(b/1e9).toFixed(1)+' GB':(b/1e6).toFixed(0)+' MB';
+const draw=()=>{
+const [,d,L,f,kv,tied]=MD[m];const r=2**+$('loR').value;$('loRv').textContent=r;
+$('loM').innerHTML=NM.map((n,i)=>`<button class="btn${i===m?' pri':''}" data-i="${i}">${n}</button>`).join('');
+$('loG').innerHTML='<span class="note">一张卡的显存：</span>'+GPU.map((x,i)=>`<button class="btn${i===g?' pri':''}" data-g="${i}">${x} GB</button>`).join('');
+$('loT').textContent=all?'挂在：所有线性层':'挂在：只 q、v';$('loT').classList.toggle('on',all);
+$('loD').textContent=dq?'双重量化：开':'双重量化：关';$('loD').classList.toggle('on',dq);
+const lin=L*(2*d*d+2*d*kv+3*d*f),oth=VOC*d*(tied?1:2),P=lin+oth;
+const T=L*(all?r*(2*(d+d)+2*(d+kv)+3*(d+f)):r*((d+d)+(d+kv)));
+const bits=dq?4+8/64+32/(64*256):4+32/64;
+const R=[['全量微调','所有参数都训练',[[P*2,'w'],[P*2,'g'],[P*12,'o']]],
+['LoRA','底座 BF16，冻结',[[P*2,'w'],[T*16,'a']]],
+['QLoRA',`底座 NF4，${bits.toFixed(3)} 位`,[[lin*bits/8+oth*2,'w'],[T*16,'a']]]];
+const tot=R.map(x=>x[2].reduce((s,y)=>s+y[0],0)),mx=tot[0],cap=GPU[g]*1e9;
+$('loB').innerHTML=R.map((x,i)=>`<div class="lrr"><span>${x[0]}<small>${x[1]}</small></span><div class="bar">${x[2].map(([v,c])=>`<i class="${c}" style="width:${v/mx*100}%"></i>`).join('')}${cap<mx?`<s style="left:${cap/mx*100}%"></s>`:''}</div><b class="${tot[i]>cap?'ov':''}">${fG(tot[i])}</b></div>`).join('');
+const pct=T/P*100,fit=R.filter((x,i)=>tot[i]<=cap).map(x=>x[0]);
+const nc=Math.ceil(tot[0]/(80e9));
+$('loO').innerHTML=`${NM[m]} 共 ${fP(P)} 个参数；LoRA / QLoRA 只训练 <b>${fP(T)}</b> 个，占 <b>${pct<.1?pct.toFixed(3):pct.toFixed(2)}%</b>，适配器存成 BF16 文件约 ${fG(T*2)}。`+
+`一张 ${GPU[g]} GB 的卡：${fit.length?`<b>${fit.join('、')}</b> 放得下（还要给激活留余量）`:'三种都放不下'}。全量微调至少要 ${nc} 张 80 GB 的卡来分摊，还得配合 ZeRO / FSDP 这类切分。`+
+(r>=128?' 秩开到这么大，LoRA 那一段开始变得看得见，但仍远小于底座权重。':'')+
+(!all?' 只挂 q、v 时可训练参数更少，但 QLoRA 论文发现这样效果追不上全量微调。':'')};
+$('loM').onclick=e=>{const b=e.target.closest('[data-i]');if(b){m=+b.dataset.i;draw()}};
+$('loG').onclick=e=>{const b=e.target.closest('[data-g]');if(b){g=+b.dataset.g;draw()}};
+$('loT').onclick=()=>{all=!all;draw()};$('loD').onclick=()=>{dq=!dq;draw()};
+$('loR').oninput=draw;draw();
+}
+
+/* ---------- NF4 vs uniform 4-bit ---------- */
+{
+const NF=[-1,-.6961928,-.5250731,-.3949175,-.2844414,-.1847734,-.0910500,0,.0795803,.1609302,.2461123,.3379152,.4407098,.5626170,.7229568,1];
+const UN=[...Array(16)].map((_,i)=>-1+2*i/15);
+let seed=7;
+const rnd=()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=()=>{let u=0;while(!u)u=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rnd())};
+const near=(c,v)=>{let b=c[0];for(const x of c)if(Math.abs(x-v)<Math.abs(b-v))b=x;return b};
+const X0=64,X1=392,px=v=>X0+(v+1)/2*(X1-X0);
+const draw=()=>{const N=200,B=64,hist=new Array(40).fill(0);let eU=0,eN=0;
+for(let k=0;k<N;k++){const w=[...Array(B)].map(gauss),s=Math.max(...w.map(Math.abs));
+for(const x of w){const n=x/s;hist[Math.min(39,Math.floor((n+1)/2*40))]++;eU+=Math.abs(near(UN,n)*s-x);eN+=Math.abs(near(NF,n)*s-x)}}
+eU/=N*B;eN/=N*B;const hm=Math.max(...hist),bw=(X1-X0)/40;
+let h=hist.map((c,i)=>`<rect x="${(X0+i*bw+.5).toFixed(1)}" y="${(92-c/hm*80).toFixed(1)}" width="${(bw-1).toFixed(1)}" height="${(c/hm*80).toFixed(1)}" style="fill:var(--line)"/>`).join('');
+h+=`<line x1="${X0}" y1="92.5" x2="${X1}" y2="92.5" style="stroke:var(--ink)"/>`;
+h+=[-1,-.5,0,.5,1].map(v=>`<text x="${px(v)}" y="106" text-anchor="middle">${v}</text>`).join('');
+h+=`<text x="0" y="130">均匀</text>`+UN.map(v=>`<line x1="${px(v).toFixed(1)}" y1="118" x2="${px(v).toFixed(1)}" y2="134" style="stroke:var(--ink);stroke-width:2"/>`).join('');
+h+=`<text x="0" y="157">NF4</text>`+NF.map(v=>`<line x1="${px(v).toFixed(1)}" y1="145" x2="${px(v).toFixed(1)}" y2="161" style="stroke:var(--mk);stroke-width:3"/><circle cx="${px(v).toFixed(1)}" cy="153" r="3" style="fill:var(--mint);stroke:var(--mk)"/>`).join('');
+h+=`<text x="0" y="20">缩放后</text><text x="0" y="36">的权重</text>`;
+$('nfS').innerHTML=h;
+$('nfO').innerHTML=`平均绝对误差：均匀 4 位 <b>${eU.toFixed(4)}</b>，NF4 <b>${eN.toFixed(4)}</b>，低 <b>${((1-eN/eU)*100).toFixed(0)}%</b>。两者都只有 16 档、都是 4 位，差别只在档位放在哪里。`};
+$('nfR').onclick=()=>{seed=(Math.random()*1e9)|0;draw()};draw();
+}
+
 /* ---------- knowledge map ---------- */
 {
 const R=[['分词 / 词表','没讲','n','报告没有介绍 tokenizer 和词表大小。','#tok'],
@@ -847,7 +1003,8 @@ const R=[['分词 / 词表','没讲','n','报告没有介绍 tokenizer 和词表
 ['投机解码的不同做法','只讲自己的','','只介绍了自己的 DSpark 草稿模型和 RAR 训练；MTP、n-gram、DFlash 的对比来自其他论文。','#spec'],
 ['评测方法','中等','','结果表很全，协议在附录，主要是 agent 类评测。',''],
 ['安全与对齐','几乎没有','n','只提到数据过滤和"safety alignment"一词。',''],
-['微调方法、RAG、agent 应用开发','没讲','n','LoRA、检索增强、提示工程不在报告范围内。','']];
+['微调方法（LoRA / QLoRA）','没讲','n','报告不涉及；本页另外补了一节。','#lora'],
+['RAG、agent 应用开发','没讲','n','检索增强、提示工程不在报告范围内。','']];
 $('mapB').innerHTML=R.map(([t,l,c,d,h])=>`<tr><td>${t}</td><td><span class="lv ${c}">${l}</span></td><td>${d}</td><td>${h?`<a href="${h}" style="color:inherit">${h.slice(1)}</a>`:'—'}</td></tr>`).join('');
 }
 }

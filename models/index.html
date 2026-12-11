@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-buttons="arrow">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>模型架构对比 · ainote</title>
+<meta name="description" content="13 个公开结构的大模型逐项对比：GQA、MLA、滑动窗口、稀疏与线性注意力、KV cache、MoE 专家划分、混合层排列、位置编码与其他细节，每一项都有互动模型。">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="/assets/toc.js" defer></script>
+<style>
+/* VOICE everyday study: the third chapter, a field guide that compares rather than ranks
+   IDEA one Transformer skeleton, thirteen sets of replacement parts
+   PICTURE the same layer stack in the first screen; below, each part is compared across real models
+   COLOUR white and black plus one mint field; at night black with mint ink; see /assets/site.css
+   TYPE Familjen Grotesk + IBM Plex Mono, system CJK fallback
+   LAYOUT text left, live model right; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#ececec);--mute:light-dark(#585858,#a0a0a0);--line:light-dark(#e1e1e1,#2a2a2a);--soft:light-dark(#f5f5f4,#141414);--mint:#b8f5d0;--mk:#0b0b0b;--field:light-dark(#b8f5d0,#0b0b0b);--fink:light-dark(#0b0b0b,#b8f5d0);--inv:light-dark(#0b0b0b,#ececec);--invk:light-dark(#fff,#0b0b0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Familjen Grotesk","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Familjen Grotesk","Familjen Grotesk","PingFang SC","Noto Sans SC",sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:pretty}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:14px}h3{font-size:17px;margin:18px 0 8px}
+p{margin:0 0 12px;max-width:68ch}.mono,code{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+.band{padding:clamp(30px,4.5vw,64px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.sec{display:grid;gap:clamp(20px,3vw,40px)}@media(min-width:960px){.sec{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
+.panel{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px)}
+.tag{display:inline-block;font:500 13px/1.4 "Familjen Grotesk",sans-serif;border:1.5px solid currentColor;border-radius:99px;padding:1px 9px;vertical-align:.35em;margin-left:6px;letter-spacing:0}
+.btn{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:10px;font:500 15px "Familjen Grotesk","PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer}.btn:hover{background:var(--soft)}.btn.pri{background:var(--mint);color:var(--mk);border-color:var(--mk)}.btn.on{background:var(--inv);color:var(--invk)}.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.note{font-size:14px;color:var(--mute)}
+.cur{background:var(--mint)!important;color:var(--mk)!important}.miss{background:var(--inv)!important;color:var(--invk)!important}
+ul.pts{margin:0 0 12px;padding-left:1.2em}ul.pts li{margin:4px 0;max-width:66ch}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{font-weight:500;color:var(--mute)}
+.alt{background:var(--soft)}.alt .panel{background:var(--bg)}
+.out{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1.5px solid var(--ink);font-size:15px}
+.stat{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;margin-top:8px}.stat b{font-family:"IBM Plex Mono",monospace}
+.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;margin:4px 0}.sl label{font-size:14px;color:var(--mute)}.sl output{font:500 14px "IBM Plex Mono",monospace;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--mk);min-height:44px}
+input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans-serif;border:1.5px solid var(--ink);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);width:100%}
+.src{font-size:13px;color:var(--mute);margin-top:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+
+<style>
+.hero{background:var(--field);color:var(--fink)}
+.hero p{font-size:17px;max-width:64ch}
+.stack{display:grid;gap:6px;margin-top:26px}
+.slab{--m:calc((4 - var(--i)) * 3%);margin-inline:var(--m);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto;gap:12px;align-items:center;min-height:42px;padding:6px 14px;border:1.5px solid var(--fink);border-radius:9px;background:light-dark(#fff,#141414);color:var(--ink);text-decoration:none;transition:transform .15s}
+.slab:hover,.slab:focus-visible{background:var(--inv);color:var(--invk);transform:translateX(4px)}
+.slab b{font:500 16px "Familjen Grotesk","PingFang SC",sans-serif}.slab span{font-size:14px;opacity:.8}.slab i{font:500 13px "Familjen Grotesk",sans-serif;font-style:normal;border:1.5px solid currentColor;border-radius:99px;padding:0 8px;white-space:nowrap}
+.stackcap{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin:8px 0 0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:22px}.facts div{border-top:2px solid var(--fink);padding-top:6px}.facts b{display:block;font:500 clamp(22px,3vw,30px)/1.1 "Familjen Grotesk",sans-serif}.facts span{font-size:14px}
+@media(max-width:640px){.slab{--m:calc((4 - var(--i)) * 1.2%);grid-template-columns:minmax(0,1fr) auto}.slab span{display:none}}
+/* shared bits for this chapter */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips span{font-size:13px;border:1px solid var(--line-strong);border-radius:99px;padding:1px 9px;background:var(--bg)}
+.blk2{display:grid;gap:6px;margin:6px 0}.blk2 button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:6px 14px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink);font:500 15px "Familjen Grotesk","PingFang SC",sans-serif;cursor:pointer;text-align:left}
+.blk2 button small{font:500 12px "IBM Plex Mono",monospace;color:var(--mute)}.blk2 button.cur small{color:var(--mk)}
+.blk2 .res{border:1.5px dashed var(--line-strong);border-radius:10px;padding:2px 12px;font-size:13px;color:var(--mute);text-align:center}
+.blk2 .grp{border:1.5px solid var(--line-strong);border-radius:12px;padding:8px;display:grid;gap:6px;position:relative}
+.blk2 .grp::before{content:"× L 层";position:absolute;right:10px;top:-11px;background:var(--soft);padding:0 6px;font:500 12px "IBM Plex Mono",monospace;color:var(--mute)}
+.alt .blk2 .grp::before{background:var(--bg)}
+.lu{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:10px}
+.lu div{border:1px solid var(--line-strong);border-radius:10px;padding:10px 12px;background:var(--bg);font-size:13px}
+.lu b{display:block;font-size:15px}.lu .k{font:500 12px "IBM Plex Mono",monospace;color:var(--mute)}.lu .ty{display:inline-block;font-size:12px;border-radius:99px;padding:0 7px;margin-top:4px;border:1px solid var(--ink)}
+.ty.d{background:var(--inv);color:var(--invk)}.ty.m{background:var(--mint);color:var(--mk);border-color:var(--mk)}.ty.h{background:repeating-linear-gradient(45deg,var(--mint) 0 4px,var(--bg) 4px 8px);color:var(--ink)}
+.hv{display:grid;gap:10px}.hv .r{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.hv .cells{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.hv .cells i{height:30px;border-radius:5px;border:1.5px solid var(--ink);display:grid;place-items:center;font:500 11px "IBM Plex Mono",monospace;font-style:normal;color:var(--ink);background:var(--bg)}
+.hv .cells i.kv{color:var(--mk);border-color:var(--mk)}.hv .cells i.no{border-style:dashed;opacity:.25}
+.mk{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:1px;margin-top:8px;max-width:420px}.mk i{aspect-ratio:1;background:var(--bg);border-radius:1px}.mk i.a{background:var(--inv)}.mk i.c{background:var(--mint);outline:1px solid var(--mk);outline-offset:-1px}
+.kvr2{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 6.2em;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.kvr2 .bar{position:relative;height:20px;background:var(--bg);border:1px solid var(--line-strong);border-radius:5px;overflow:hidden}
+.kvr2 .bar i{position:absolute;inset:0 auto 0 0;background:var(--mint);border-right:1px solid var(--mk)}.kvr2 .bar i.over{background:var(--inv)}
+.kvr2 .bar s{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--ink)}
+.kvr2 b{font:500 13px "IBM Plex Mono",monospace;text-align:right;white-space:nowrap}.kvr2 small{display:block;color:var(--mute);font-size:12px}
+.eg{display:grid;grid-template-columns:repeat(auto-fill,minmax(9px,1fr));gap:2px;margin-top:8px}.eg i{aspect-ratio:1;border-radius:2px;background:var(--bg);border:1px solid var(--line-strong)}.eg i.on{background:var(--mint);border-color:var(--mk)}.eg i.sh{background:var(--inv);border-color:var(--inv)}
+.sc{width:100%;display:block}.sc text{font:500 11px "Familjen Grotesk","PingFang SC",sans-serif;fill:currentColor}.sc .ax{stroke:var(--line-strong)}.sc .gr{stroke:var(--line);stroke-dasharray:3 3}
+.sc circle{cursor:pointer}.sc circle.sel{stroke-width:3}
+.ls{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:4px 10px;align-items:center;font-size:13px}
+.ls button{all:unset;cursor:pointer;padding:4px 6px;border-radius:6px;line-height:1.3}.ls button:focus-visible{outline:3px solid var(--ink)}.ls button.cur{font-weight:500}
+.ls .st{display:flex;height:20px;gap:1px}.ls .st i{flex:1;border-radius:1px;min-width:0}
+.ls small{display:block;color:var(--mute);font:500 11px "IBM Plex Mono",monospace}
+i.F{background:var(--inv)}i.L{background:repeating-linear-gradient(45deg,var(--mint) 0 3px,var(--bg) 3px 5px);outline:1px solid var(--line-strong);outline-offset:-1px}i.S{background:var(--mint);outline:1px solid var(--mk);outline-offset:-1px}i.H{background:radial-gradient(var(--mk) 1px,var(--mint) 1.5px) 0 0/4px 4px}i.R{background:var(--line)}
+.lg2{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin:4px 0 10px}.lg2 span{display:inline-flex;align-items:center;gap:5px}.lg2 i{display:inline-block;width:14px;height:14px;border-radius:2px}
+.dr{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4em;gap:8px;align-items:center;margin:4px 0;font-size:13px}.dr .bar{height:16px;background:var(--bg);border:1px solid var(--line-strong);border-radius:4px;overflow:hidden}.dr .bar i{display:block;height:100%;background:var(--mint)}.dr .bar i.bad{background:var(--inv)}.dr b{font:500 12px "IBM Plex Mono",monospace;text-align:right}
+.tw{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:12px}.tw div{border:1px solid var(--line-strong);border-radius:var(--r-sm,8px);padding:12px 14px;background:var(--bg);font-size:14px}.tw b{display:block;font-size:16px;margin-bottom:4px}
+.recap{background:var(--field);color:var(--fink)}.recap .panel{background:light-dark(#fff,#141414);color:var(--ink);border-color:var(--fink)}
+.bigt td:first-child{white-space:nowrap;font-weight:500}.bigt td{min-width:7em}
+@media(max-width:560px){.kvr2{grid-template-columns:minmax(0,1fr) 6.2em}.kvr2 .bar{grid-column:1/-1;grid-row:2}.ls{grid-template-columns:minmax(0,1fr)}.ls .st{margin-bottom:6px}}
+</style>
+<header class="band hero"><div class="wrap">
+<h1>模型架构对比：<br>同一个 Transformer，十三种改法</h1>
+<p>现在的开源大模型几乎都是同一副骨架：一摞 decoder 块，每块里一个注意力、一个前馈网络。区别在于每个零件怎么改：注意力存多少 KV、前馈拆成多少专家、哪些层换成线性注意力、位置编码和残差怎么处理。本章拿 13 个公开了结构的模型逐项对比，每一项都有可以动手的模型。</p>
+<div class="facts">
+<div><b>13</b><span>个公开结构的模型，2024–2026</span></div><div><b>11</b><span>个是混合专家（MoE）</span></div><div><b>6.7 KiB</b><span>每 token 的 KV，最省的一个（BF16）</span></div><div><b>40 GiB</b><span>128K 上下文一个请求的 KV，Llama 3.1 70B</span></div><div><b>1 / 8</b><span>最少只有八分之一的层做完整注意力</span></div>
+</div>
+<nav class="stack" aria-label="本章结构">
+<a class="slab" style="--i:0" href="#p-detail"><b>细节</b><span>位置编码与归一化 · 其他小改动</span><i>5</i></a>
+<a class="slab" style="--i:1" href="#p-mix"><b>层的排列</b><span>每一层用什么 · 线性注意力</span><i>4</i></a>
+<a class="slab" style="--i:2" href="#p-ffn"><b>前馈与专家</b><span>专家怎么分 · 总参数与激活参数</span><i>3</i></a>
+<a class="slab" style="--i:3" href="#p-kv"><b>注意力与 KV</b><span>注意力的变体 · KV cache 对比</span><i>2</i></a>
+<a class="slab" style="--i:4" href="#p-base"><b>共同骨架</b><span>一个 decoder 块 · 十三个模型</span><i>1</i></a>
+</nav>
+<p class="stackcap"><span>↑ 越往上越是细节</span><span>从骨架开始往上读 ↓</span></p>
+</div></header>
+
+<section class="part" id="p-base" aria-labelledby="p-base-h"><div class="wrap"><span class="pn" aria-hidden="true">1</span><div><h2 id="p-base-h">共同骨架</h2><p>先看所有模型共用的那一副骨架，以及本章要比的 13 个模型。</p><ol><li><a href="#base">一个 decoder 块</a></li><li><a href="#lineup">十三个模型</a></li></ol></div></div></section>
+
+<section class="band" id="base"><div class="wrap sec">
+<div>
+<h2>一个 decoder 块：哪些零件可以换</h2>
+<p>输入的 token 先查嵌入表变成向量，然后穿过 L 个结构相同的块，最后经过归一化和输出头，得到下一个 token 的概率。每个块里有两个子层：<b>注意力</b>负责让 token 之间互相参考，<b>前馈网络</b>负责对每个 token 单独做变换。每个子层前面有一次归一化，外面包一条残差连接。</p>
+<p>2017 年的原始 Transformer 到今天，这个框架基本没变。变的是框里的零件。右边每一行是一个零件，点开可以看到这 13 个模型各自的选择。</p>
+<ul class="pts">
+<li><b>省显存</b>：注意力怎么少存 KV，是近两年改动最多的地方（第 2 部分）。</li>
+<li><b>省计算</b>：前馈网络拆成很多专家，每个 token 只用几个（第 3 部分）。</li>
+<li><b>省长上下文的代价</b>：一部分层换成线性注意力或局部窗口，只有少数层看完整上下文（第 4 部分）。</li>
+<li><b>训练稳定和长度外推</b>：位置编码、归一化、残差的小改动（第 5 部分）。</li>
+</ul>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">点一个零件</h3>
+<div class="blk2" id="bkB"></div>
+<div class="out" id="bkO"></div>
+</div>
+</div></section>
+
+<section class="band alt" id="lineup"><div class="wrap">
+<h2>十三个模型</h2>
+<p>只选了公开权重和结构的模型。GPT、Claude、Gemini 这类闭源模型没有公开结构细节，本章不做猜测。卡片上的类型：<span class="ty d" style="display:inline">稠密</span> 每个 token 用全部参数；<span class="ty m" style="display:inline">MoE</span> 前馈拆成专家；<span class="ty h" style="display:inline">混合</span> 大部分层换成线性注意力或状态空间层。</p>
+<div class="row"><span class="note">排序：</span><span id="luS" class="row"></span></div>
+<div class="lu" id="luG"></div>
+</div></section>
+
+<section class="part" id="p-kv" aria-labelledby="p-kv-h"><div class="wrap"><span class="pn" aria-hidden="true">2</span><div><h2 id="p-kv-h">注意力与 KV</h2><p>注意力本身的数学几乎没变，变的是要存多少东西、每个 token 能看到多少历史。</p><ol><li><a href="#attnv">注意力的变体</a></li><li><a href="#kvcalc">KV cache 对比</a></li></ol></div></div></section>
+
+<section class="band" id="attnv"><div class="wrap">
+<div class="sec">
+<div>
+<h2>注意力的变体：存得少、看得少</h2>
+<p>解码时，每个 token 每一层都要把自己的 K、V 存下来，供后面的 token 查询。省 KV 有两条路：<b>每个 token 存得更少</b>，或者<b>每个查询只看一部分历史</b>。</p>
+<h3>存得更少</h3>
+<ul class="pts">
+<li><b>MHA</b>：每个查询头有自己的一组 K、V。最早的做法，最费显存。</li>
+<li><b>GQA</b>：几个查询头共用一组 K、V。Llama 3.1 70B 是 64 个查询头共用 8 组；Qwen3-235B 是 64 共用 4 组。现在最常见。</li>
+<li><b>MQA</b>：所有查询头共用一组。M4 走到了这一步，而且 K 和 V 是同一个向量。</li>
+<li><b>MLA</b>（DeepSeek-V3、Kimi K2）：不存每个头的 K、V，而是存一个 512 维的压缩向量，再加一个 64 维、带位置旋转的 key。用的时候再投影回每个头。每层每 token 只存 576 个数。</li>
+</ul>
+<h3>看得更少</h3>
+<ul class="pts">
+<li><b>滑动窗口</b>：只看最近 w 个 token，KV 存到 w 就不再增长。gpt-oss 的窗口是 128，Gemma 3 是 1024。</li>
+<li><b>分块</b>（Llama 4）：上下文切成 8,192 个 token 一块，只在块内互相看。</li>
+<li><b>稀疏选择</b>（DSA、QSA、MSA2、CSA）：一个很轻的索引器先给历史打分，每个查询只挑最相关的若干块做完整注意力。KV 仍然全部存着，省的是计算和读取量。</li>
+<li><b>压缩</b>（DeepSeek-V4 的 HCA）：每 128 个 token 的 key 池化成一条，KV 只有原来的 1/128。</li>
+<li><b>线性注意力 / 状态空间</b>：不存 KV，每层只维护一个固定大小的状态（第 4 部分细讲）。</li>
+</ul>
+<p>这些手段可以叠加，而且通常只用在一部分层上，另一部分层保留完整注意力，负责精确地回查远处的内容。</p>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">查询头怎样共用 K、V</h3>
+<div class="row" id="hvB"></div>
+<div class="hv" id="hvV" style="margin-top:10px"></div>
+<div class="out" id="hvO"></div>
+<h3>每个查询能看到哪些位置</h3>
+<div class="row" id="mkB"></div>
+<div class="mk" id="mkV" role="img" aria-label="24 个 token 的注意力掩码"></div>
+<div class="out" id="mkO"></div>
+<p class="note" style="margin-top:8px">掩码图里每一行是一个查询，每一列是一个历史位置，黑 = 能看到。为了看得清，窗口、块大小都按 24 个 token 缩小了：窗口 6、分块 8、稀疏每块 4 个 token、每个查询选 2 块再加上自己所在的块。</p>
+</div>
+</div>
+</div></section>
+
+<section class="band alt" id="kvcalc"><div class="wrap sec">
+<div>
+<h2>KV cache 对比：同样长的上下文，差几十倍</h2>
+<p>把上面这些设计放回真实模型，算一个请求的 KV cache 有多大。拖动上下文长度：</p>
+<ul class="pts">
+<li><b>完整注意力层</b>的 KV 随上下文线性增长。</li>
+<li><b>窗口层和分块层</b>存到窗口大小就停了，上下文越长，占比越小。</li>
+<li><b>线性层和状态空间层</b>不存 KV，只有固定大小的状态，这里没有计入。</li>
+</ul>
+<p>同样是 128K 上下文，Llama 3.1 70B 一个请求约 40 GiB，约占一张 80 GB 卡的一半；DeepSeek-V4-Flash 不到 1 GiB。模型能同时服务多少请求、能开多长的上下文，很大程度上由这一项决定。</p>
+<p class="note">每 token 的数字：Llama 3.1 70B、gpt-oss-120b、Llama 4 Maverick、Gemma 3 按公开配置自己算（层数 × KV 头数 × 每头维度 × 2 × 2 字节），DeepSeek-V3 按 MLA 每层 576 个数算；其余取自 Sebastian Raschka 的 LLM Architecture Gallery。都按 BF16 计，实际部署常用 FP8 或更低，会再小一半以上。</p>
+</div>
+<div class="panel">
+<div class="sl"><label for="kcL">上下文</label><input type="range" id="kcL" min="12" max="20" step="1" value="17"><output id="kcLv"></output></div>
+<div class="row" style="margin:4px 0 8px"><button class="btn" id="kcSort">按大小排序</button><span class="note">虚线 = 一张 80 GB 的卡；条形按对数刻度</span></div>
+<div id="kcB"></div>
+<div class="out" id="kcO"></div>
+</div>
+</div></section>
+
+<section class="part" id="p-ffn" aria-labelledby="p-ffn-h"><div class="wrap"><span class="pn" aria-hidden="true">3</span><div><h2 id="p-ffn-h">前馈与专家</h2><p>前馈网络占了大部分参数。MoE 把它拆成很多个专家，每个 token 只走其中几个。</p><ol><li><a href="#moev">专家怎么分</a></li><li><a href="#scale">总参数与激活参数</a></li></ol></div></div></section>
+
+<section class="band" id="moev"><div class="wrap sec">
+<div>
+<h2>专家怎么分：越来越多、越来越小</h2>
+<p>稠密模型里，每个 token 都要经过同一个大前馈网络。MoE 把它换成 N 个小前馈网络（专家）加一个路由器：路由器给每个专家打分，只把 token 送给得分最高的 k 个。总参数可以很大，每个 token 的计算量只取决于 k 个专家。</p>
+<ul class="pts">
+<li><b>专家越来越细</b>：MiniMax-M1 是 32 个大专家选 2 个；DeepSeek-V3 是 256 个小专家选 8 个；Kimi K2 加到 384 个；Kimi K3.1 Pro 到 896 个选 16 个。专家更小、组合更多，每个专家可以更专门。</li>
+<li><b>共享专家</b>：DeepSeek、Kimi、Llama 4、Qwen4、M4 都留一个所有 token 都会经过的共享专家，存放通用知识，让路由专家专心学差异。Qwen3-235B 和 gpt-oss 没有共享专家。</li>
+<li><b>前几层保持稠密</b>：DeepSeek-V3 前 3 层、Kimi K2 第 1 层、M4 前 4 层仍然用普通前馈网络。底层特征比较通用，拆成专家收益不大。</li>
+<li><b>稠密与 MoE 交替</b>：Llama 4 Maverick 一层稠密、一层 MoE，每个 token 只选 1 个路由专家加共享专家。</li>
+<li><b>不靠学的路由</b>：DeepSeek-V4 前 3 层用一张固定的"token 编号 → 专家编号"哈希表来选专家，权重仍由路由器给出。</li>
+<li><b>潜空间 MoE</b>：Nemotron 3.5 Super 先把隐藏状态投影到更低的维度再送进专家，每个 token 选 512 个中的 22 个。</li>
+</ul>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">一层 MoE 里，一个 token 用到哪些专家</h3>
+<div class="row" id="egB"></div>
+<div class="row" style="margin-top:8px"><button class="btn pri" id="egR">换一个 token</button></div>
+<div class="eg" id="egV" aria-label="专家网格"></div>
+<div class="out" id="egO"></div>
+<p class="note" style="margin-top:8px">绿 = 这个 token 被送去的路由专家，黑 = 共享专家。这里随机选专家，只为展示数量关系；真实路由取决于 token 内容，并且有负载均衡。</p>
+</div>
+</div></section>
+
+<section class="band alt" id="scale"><div class="wrap sec">
+<div>
+<h2>总参数与激活参数</h2>
+<p>总参数决定模型能装下多少知识，要放进显存或内存；激活参数决定每个 token 要算多少，影响速度和成本。稠密模型这两个数相等，落在图里的对角线上；MoE 模型离对角线越远，越"稀疏"。</p>
+<ul class="pts">
+<li>gpt-oss-120b 激活 5.1B，占 4.4%；Kimi K2 激活 32B，占 3.2%；Qwen4-35B 激活 3B，占 8.6%。</li>
+<li>最大的两个：Kimi K3.1 Pro 2.8T 总参数、激活 104B；MiniMax-M4 2.74T、激活 66B。</li>
+<li>激活比例低，计算就省，但总参数仍要全部放下，所以本地部署常要把冷门专家放到内存或硬盘上（见 AI 架构一章的推理服务部分）。</li>
+</ul>
+<p class="note">Qwen4-35B 另有 200 亿参数的 n-gram 嵌入表和 20 亿参数的 MTP 层，图里只算主体 35B。</p>
+</div>
+<div class="panel">
+<svg class="sc" id="scS" viewBox="0 0 460 340" role="img" aria-label="13 个模型的总参数与激活参数，对数坐标"></svg>
+<div class="out" id="scO">点一个点看详情。</div>
+<div class="lg2" style="margin-top:8px"><span><i style="background:var(--inv)"></i>稠密</span><span><i style="background:var(--mint);outline:1px solid var(--mk)"></i>MoE</span><span><i style="background:repeating-linear-gradient(45deg,var(--mint) 0 3px,var(--bg) 3px 5px);outline:1px solid var(--mk)"></i>混合</span><span>虚线 = 激活比例 100%、10%、1%</span></div>
+</div>
+</div></section>
+
+<section class="part" id="p-mix" aria-labelledby="p-mix-h"><div class="wrap"><span class="pn" aria-hidden="true">4</span><div><h2 id="p-mix-h">层的排列</h2><p>不同的层可以用不同的注意力。怎么排、各占多少，是 2025 年以后差别最大的地方。</p><ol><li><a href="#layers">每一层用什么</a></li><li><a href="#linear">线性注意力与状态</a></li></ol></div></div></section>
+
+<section class="band" id="layers"><div class="wrap">
+<h2>每一层用什么：从头到尾的层条</h2>
+<p>每个模型画成一条，从左到右是第 1 层到最后一层。可以看到一个清楚的趋势：<b>完整注意力只留在少数层里</b>，其余层换成窗口、稀疏或线性的版本。点左边的名字看它的设计理由。</p>
+<div class="lg2"><span><i class="F"></i>完整注意力（含 MLA、全局层）</span><span><i class="L"></i>窗口 / 分块（只看近处）</span><span><i class="S"></i>稀疏选择（DSA、QSA、MSA2、CSA）</span><span><i class="H"></i>重度压缩（HCA）</span><span><i class="R"></i>线性 / 状态空间（无 KV）</span></div>
+<div class="ls" id="lsV"></div>
+<div class="out" id="lsO"></div>
+<p class="note" style="margin-top:8px">层数和各类型的数量来自公开配置或 LLM Architecture Gallery。DeepSeek-V4-Flash、Nemotron 3.5 Super、Kimi K3.1 Pro 的具体排列顺序是按比例均匀画的示意，不一定是真实顺序。</p>
+</div></section>
+
+<section class="band alt" id="linear"><div class="wrap sec">
+<div>
+<h2>线性注意力与状态：为什么还要留几层完整注意力</h2>
+<p>线性注意力和状态空间模型（Mamba、Gated DeltaNet、Kimi Delta Attention、Lightning Attention）都不存 KV。每一层只维护一个固定大小的<b>状态矩阵 S</b>：每来一个 token，就把它的 (k, v) 写进 S；查询时用 q 去乘 S，读出一个混合了历史的向量。显存和每步计算都不随上下文增长。</p>
+<ul class="pts">
+<li><b>普通线性注意力</b>：S ← S + v·kᵀ，只加不减，写多了内容会互相干扰。</li>
+<li><b>Delta 规则</b>（DeltaNet）：S ← S + β·(v − S·k)·kᵀ。先读出 S 对 k 的旧答案，只写入"新值和旧答案的差"，相当于覆盖旧的关联，而不是叠加。</li>
+<li><b>门控</b>（Gated DeltaNet、Mamba）：每步再乘一个 0–1 之间的衰减系数，让模型自己决定忘掉多少旧内容。</li>
+<li><b>容量有上限</b>：S 的大小固定，能精确存下的关联有限。右边可以看到，存的内容超过维度以后，读回来的误差迅速变大。这就是混合模型保留 1/8 到 1/4 完整注意力层的原因：需要逐字回查远处内容（比如复制一段代码、找一个名字）时，还得靠真正的 KV。</li>
+</ul>
+<p>Qwen 团队的实验结论是：Gated DeltaNet 的上下文学习能力强于滑动窗口和 Mamba2，并且按 3 层 DeltaNet 配 1 层标准注意力的比例混合，效果稳定好于单一架构。</p>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">往一个 8 维的状态里写入"键 → 值"</h3>
+<div class="row"><button class="btn on" id="lnD">规则：Delta</button><button class="btn pri" id="lnW">写入一对</button><button class="btn" id="lnW4">再写 4 对</button><button class="btn" id="lnZ">清空</button></div>
+<div id="lnV" style="margin-top:10px"></div>
+<div class="out" id="lnO"></div>
+<p class="note" style="margin-top:8px">键是随机的 8 维单位向量，值是随机向量，β = 1。误差 = 读回的值与原值之差的长度 ÷ 原值长度，超过 50% 标黑。真实模型的状态是每个头 128 × 128 左右，原理相同。</p>
+</div>
+</div></section>
+
+<section class="part" id="p-detail" aria-labelledby="p-detail-h"><div class="wrap"><span class="pn" aria-hidden="true">5</span><div><h2 id="p-detail-h">细节</h2><p>位置编码、归一化、残差和输出端的小改动。单看都不大，但几乎每个新模型都会挑几个用上。</p><ol><li><a href="#pos">位置编码与归一化</a></li><li><a href="#extra">其他小改动</a></li></ol></div></div></section>
+
+<section class="band" id="pos"><div class="wrap">
+<h2>位置编码与归一化</h2>
+<div class="tw">
+<div><b>RoPE 仍是默认</b>按位置把 Q、K 的每对维度旋转一个角度，两个 token 的点积只和它们的距离有关。上下文扩长时用 YaRN 这类方法调整旋转频率。</div>
+<div><b>部分 RoPE</b>只旋转一部分维度。DeepSeek-V3 的 MLA 把 key 拆成 128 维不旋转的内容部分和 64 维旋转的位置部分；Qwen3-Next、DeepSeek-V4 也只旋转一部分。</div>
+<div><b>NoPE 层</b>有的层干脆不加位置编码。Llama 4 每 4 层有 1 层 NoPE，并且正好是看完整上下文的那一层；Nemotron 3.5 Super 的注意力层、Kimi K3 的 MLA 层也不用 RoPE（位置信息由线性层或其余层提供）。</div>
+<div><b>RMSNorm + 前置归一化</b>几乎所有模型都在子层前做 RMSNorm。Gemma 3 在子层前后各做一次。</div>
+<div><b>QK-Norm</b>算注意力前先对 Q、K 各做一次归一化，防止点积数值失控。Qwen3、Gemma 3、MiniMax-M2 系列都用。</div>
+<div><b>门控注意力</b>Qwen3-Next 起，在注意力输出后乘一个 sigmoid 门。论文比较了 30 种门的变体，放在注意力输出之后效果最好。</div>
+</div>
+</div></section>
+
+<section class="band alt" id="extra"><div class="wrap">
+<h2>其他小改动</h2>
+<div class="scroll"><table class="bigt">
+<thead><tr><th>改动</th><th>做什么</th><th>谁在用</th></tr></thead>
+<tbody>
+<tr><td>注意力汇点（attention sink）</td><td>softmax 的分母里加一个可学习的偏置，让一个头在"没什么好看的"时可以把注意力放到这个虚拟位置上，而不是硬分给某个真实 token。窗口很小时尤其重要。</td><td>gpt-oss、DeepSeek-V4</td></tr>
+<tr><td>多 token 预测（MTP）</td><td>额外的预测层在训练时多预测后面几个 token，推理时当作投机解码的草稿（见 AI 架构一章）。</td><td>DeepSeek-V3 / V4、Qwen4（20 亿参数）、Nemotron 3 Super（共享权重）</td></tr>
+<tr><td>超连接（mHC）</td><td>把一条残差流扩成 4 条并行的流，每个子层用一个双随机矩阵把它们混合进出，最后再合成一条。</td><td>DeepSeek-V4</td></tr>
+<tr><td>n-gram 嵌入</td><td>除了按单个 token 查嵌入，再按最近几个 token 的组合查一张很大的表，把"查表能记住的知识"从计算里分出来。</td><td>Qwen4（200 亿参数）、Qwen3.8-Flash-Next（510 亿参数）</td></tr>
+<tr><td>大词表</td><td>词表越大，同样的文本切出的 token 越少，多语言更省，但嵌入表和输出头更大。</td><td>Llama 3：128K；DeepSeek-V3：129,280；Kimi K2：160K；gpt-oss：201,088；Qwen4：248,320；Gemma 3：262K</td></tr>
+<tr><td>原生多模态</td><td>图像和文字在同一个模型里处理。Llama 4 用早期融合：图像块和文字 token 从预训练一开始就放在同一个序列里，而不是后期再接一个视觉模块。</td><td>Llama 4（早期融合）；Qwen4、MiniMax-M4 也是视觉语言模型</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="part" id="p-ref" aria-labelledby="p-ref-h"><div class="wrap"><span class="pn" aria-hidden="true">附</span><div><h2 id="p-ref-h">附录</h2><p>所有数字的总表，以及从这 13 个模型里能看到的趋势。</p><ol><li><a href="#table">总表</a></li><li><a href="#trend">趋势</a></li></ol></div></div></section>
+
+<section class="band" id="table"><div class="wrap">
+<h2>总表</h2>
+<div class="scroll"><table class="bigt" id="tbT"></table></div>
+<p class="src">来源：<a href="https://sebastianraschka.com/llm-architecture-gallery/">LLM Architecture Gallery</a> · <a href="https://huggingface.co/deepseek-ai/DeepSeek-V3">DeepSeek-V3 配置</a> · <a href="https://huggingface.co/docs/transformers/main/model_doc/deepseek_v4">DeepSeek-V4（Transformers 文档）</a> · <a href="https://github.com/MoonshotAI/Kimi-K2">Kimi K2</a> · <a href="https://huggingface.co/Qwen/Qwen3-235B-A22B">Qwen3-235B-A22B</a> · <a href="https://www.alibabacloud.com/blog/602580">Qwen3-Next</a> · <a href="https://github.com/QwenLM/Qwen4">Qwen4</a> · <a href="https://ai.meta.com/blog/llama-4-multimodal-intelligence/">Llama 4</a> · <a href="https://huggingface.co/blog/llama4-release">Llama 4 on Hugging Face</a> · <a href="https://pytorch.org/blog/metashuffling-accelerating-llama-4-moe-inference/">Llama 4 MoE 路由</a> · <a href="https://docs.nvidia.com/nemo/megatron-bridge/latest/models/gpt_oss/gpt-oss.html">gpt-oss</a> · <a href="https://arxiv.org/abs/2503.19786">Gemma 3 技术报告</a> · <a href="https://huggingface.co/MiniMaxAI/MiniMax-Text-01">MiniMax-Text-01</a> · <a href="https://arxiv.org/abs/2506.13585">MiniMax-M1</a> · <a href="https://github.com/qiuzh20/gated_attention">Gated Attention</a></p>
+</div></section>
+
+<section class="band recap" id="trend"><div class="wrap">
+<h2>趋势</h2>
+<div class="tw">
+<div><b>1. MoE 成为默认</b>13 个里 11 个是 MoE，只有 Llama 3.1 70B 和 Gemma 3 27B 是稠密模型。</div>
+<div><b>2. 专家更多、更小</b>从几十个大专家选 2 个，到几百个小专家选 4–16 个，再加一个共享专家。</div>
+<div><b>3. 每 token 的 KV 降了两个数量级</b>从几百 KiB 降到几 KiB 到几十 KiB，路线是 GQA → MLA → 局部窗口 → 稀疏和压缩 → 线性层。</div>
+<div><b>4. 完整注意力变成少数</b>Gemma 3 是 1/6，Llama 4 和 Qwen4 是 1/4，MiniMax-M1 是 1/8；Nemotron 用状态空间层替代大部分注意力。</div>
+<div><b>5. 小改动越堆越多</b>QK-Norm、门控注意力、注意力汇点、NoPE 层、MTP、超连接、n-gram 嵌入，单个收益不大，组合起来让训练更稳、上下文更长。</div>
+<div><b>路线并不单一</b>同一家公司也会换路线：MiniMax-M1 是 7:1 的线性混合，M2 系列是 62 层完整 GQA，到 M3.1-Flash 和 M4 又改成稀疏注意力。推测：各团队在"精确回查"和"长上下文成本"之间的取舍还没有定论。</div>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const rep=(n,f)=>[...Array(n)].map((_,i)=>f(i)).join('');
+const KiB=1024;
+/* id, name, org, date, total B, active B, type d/m/h, layers, attention text, layer pattern, kv [[layers, bytes/token/layer, cap tokens or 0]], kv/token label bytes, experts [N,k,shared] or null, ctx, why */
+const M=[
+{id:'l3',n:'Llama 3.1 70B',o:'Meta',d:'2024-07',T:70.6,A:70.6,ty:'d',L:80,at:'GQA（64 查询头 / 8 KV 头）',p:rep(80,()=> 'F'),kv:[[80,4096,0]],E:null,ctx:131072,
+ w:'80 层全部是完整 GQA，结构最简单，KV 也最大：每层每 token 存 8 个头 × 128 维 × K、V 两份。'},
+{id:'g3',n:'Gemma 3 27B',o:'Google',d:'2025-03',T:27,A:27,ty:'d',L:62,at:'GQA + QK-Norm，5:1 窗口 / 全局',p:rep(62,i=>(i+1)%6?'L':'F'),kv:[[52,8192,1024],[10,8192,0]],E:null,ctx:131072,
+ w:'每 6 层里 5 层只看最近 1,024 个 token，1 层看全部。只有全局层的 KV 随上下文增长，这是 Gemma 3 为降低长上下文 KV 显存做的主要改动。'},
+{id:'q3',n:'Qwen3-235B-A22B',o:'阿里',d:'2025-04',T:235,A:22,ty:'m',L:94,at:'GQA（64 / 4）+ QK-Norm',p:rep(94,()=>'F'),kv:[[94,2048,0]],E:[128,8,0],ctx:131072,
+ w:'94 层全部完整注意力，靠只有 4 个 KV 头来压显存。MoE 没有共享专家。'},
+{id:'l4',n:'Llama 4 Maverick',o:'Meta',d:'2025-04',T:400,A:17,ty:'m',L:48,at:'GQA，3 层分块 RoPE + 1 层完整 NoPE',p:rep(48,i=>(i+1)%4?'L':'F'),kv:[[36,4096,8192],[12,4096,0]],E:[128,1,1],ctx:1048576,
+ w:'每 4 层：3 层用 RoPE，只在 8,192 个 token 的块内互相看；第 4 层不加位置编码（NoPE），用完整的因果掩码看全部上下文。这就是 iRoPE 里的 i（interleaved，交错）。'},
+{id:'m1',n:'MiniMax-M1',o:'MiniMax',d:'2025-06',T:456,A:45.9,ty:'h',L:80,at:'7 层 Lightning（线性）+ 1 层 softmax',p:rep(80,i=>(i+1)%8?'R':'F'),kv:null,E:[32,2,0],ctx:1048576,
+ w:'每 8 层：7 层 Lightning Attention（线性注意力），1 层 softmax 注意力。官方称生成 100K token 时 FLOPs 约为 DeepSeek-R1 的 25%。'},
+{id:'d3',n:'DeepSeek-V3',o:'DeepSeek',d:'2024-12',T:671,A:37,ty:'m',L:61,at:'MLA（潜向量 512 + RoPE key 64）',p:rep(61,()=>'F'),kv:[[61,1152,0]],E:[256,8,1],ctx:131072,
+ w:'61 层 MLA，全部是完整注意力。每层每 token 只存一个 512 维的压缩向量加 64 维的位置 key，比 128 个头的 MHA 少约 57 倍。'},
+{id:'k2',n:'Kimi K2',o:'月之暗面',d:'2025-07',T:1040,A:32,ty:'m',L:61,at:'MLA（64 头）',p:rep(61,()=>'F'),kv:[[61,1152,0]],E:[384,8,1],ctx:131072,
+ w:'基本沿用 DeepSeek-V3 的结构，层数相同；注意力头从 128 减到 64，专家从 256 加到 384，只保留 1 层稠密层。'},
+{id:'go',n:'gpt-oss-120b',o:'OpenAI',d:'2025-08',T:117,A:5.1,ty:'m',L:36,at:'GQA（64 / 8），窗口 128 与完整层交替',p:rep(36,i=>i%2?'F':'L'),kv:[[18,2048,128],[18,2048,0]],E:[128,4,0],ctx:131072,
+ w:'窗口只有 128 的层和完整层一层一层交替。窗口这么小，就需要注意力汇点：一个可学习的"空位"，头没东西可看时把注意力放在那里。'},
+{id:'v4',n:'DeepSeek-V4-Flash',o:'DeepSeek',d:'2026-04',T:284,A:13,ty:'m',L:43,at:'2 层窗口 + 21 层 CSA + 20 层 HCA，mHC',p:'LL'+rep(41,i=>i%2?'H':'S'),kv:[[1,6.72*KiB,0]],E:[256,6,1],ctx:1048576,
+ w:'前 2 层只用滑动窗口。其余层在两种压缩注意力之间切换：CSA 把 key 每 4 个池化成 1 个，再由索引器挑 top-512 块；HCA 每 128 个池化成 1 个，全部参与。所有层还拼接一个 128 的滑动窗口，并配注意力汇点。残差换成 4 条并行流的 mHC。'},
+{id:'nm',n:'Nemotron 3.5 Super',o:'NVIDIA',d:'2026-10',T:120,A:12,ty:'h',L:48,at:'40 层 Mamba-2 + 8 层 GQA（NoPE）',p:rep(48,i=>i%6==5?'F':'R'),kv:[[1,8*KiB,0]],E:[512,22,0],ctx:0,
+ w:'48 个序列层里只有 8 层是 GQA 注意力，而且不用位置编码，其余 40 层是 Mamba-2 状态空间层；前馈是 40 个潜空间 MoE 块。每 token 的 KV 只有 8 KiB。'},
+{id:'k3',n:'Kimi K3.1 Pro',o:'月之暗面',d:'2026-11',T:2800,A:104,ty:'h',L:93,at:'69 层 KDA（线性）+ 24 层门控 DSA',p:rep(93,i=>i%4==3||i==92?'S':'R'),kv:[[1,33*KiB,0]],E:[896,16,0],ctx:0,
+ w:'约 3:1 混合：69 层 Kimi Delta Attention（带门控的 delta 规则线性注意力），24 层门控的 DSA 稀疏注意力。专家数 896，每 token 选 16 个，是这 13 个模型里最多的。'},
+{id:'q4',n:'Qwen4-35B-A3B',o:'阿里',d:'2026-12',T:35,A:3,ty:'h',L:40,at:'30 层 Gated DeltaNet + 10 层 QSA',p:rep(40,i=>(i+1)%4?'R':'S'),kv:[[1,20.625*KiB,0]],E:[256,8,1],ctx:1048576,
+ w:'每 4 层：3 层 Gated DeltaNet，1 层 Qwen Sparse Attention（16 个查询头、2 个 KV 头，索引器挑块）。3:1 的比例从 Qwen3-Next 沿用至今，Qwen4 把其中的完整门控注意力换成了稀疏版本。'},
+{id:'m4',n:'MiniMax-M4',o:'MiniMax',d:'2026-12',T:2740,A:66,ty:'m',L:68,at:'MSA2 稀疏注意力，共享 KV 的 MQA',p:rep(68,()=>'S'),kv:[[1,38.25*KiB,0]],E:[384,4,1],ctx:1048576,
+ w:'68 层全部是 MSA2 稀疏注意力，没有线性层。显存靠 128 个查询头共用一个 KV 头、K 和 V 用同一个向量来省；实际部署用 8 位存储，比这里的 BF16 数字再小一半多（见 AI 架构一章）。'}];
+const byId=Object.fromEntries(M.map(m=>[m.id,m]));
+const kvTok=m=>m.kv?m.kv.reduce((s,[c,b])=>s+c*b,0):null;
+const fB=b=>b>=2**30?(b/2**30).toFixed(b>=100*2**30?0:1)+' GiB':b>=2**20?(b/2**20).toFixed(0)+' MiB':(b/KiB).toFixed(0)+' KiB';
+const fK=b=>{const k=b/KiB;return (Number.isInteger(k)?k:k.toFixed(k<10?2:1))+' KiB'};
+const fP=x=>x>=1000?(x/1000).toFixed(x>=2000?2:2).replace(/0$/,'')+'T':x+'B';
+
+/* ---------- block anatomy ---------- */
+{
+const P=[['emb','嵌入','词表'],['n1','归一化','RMSNorm'],['att','注意力 + 位置编码','改动最多'],['r1','残差 ⊕','相加'],['n2','归一化','RMSNorm'],['ffn','前馈网络 / MoE','参数最多'],['r2','残差 ⊕','相加'],['head','最终归一化 + 输出头','+ MTP']];
+const D={emb:['token 编号查表变成向量。词表从 Llama 3 的 128K 到 Gemma 3 的 262K 不等。Qwen4 另外有一张按 n-gram 查的 200 亿参数嵌入表。',['Llama 3：128K','gpt-oss：201,088','Qwen4：248,320 + n-gram 表','Gemma 3：262K']],
+n1:['子层之前先做 RMSNorm（前置归一化），这是现在的通用做法。Gemma 3 在子层前后各做一次。注意力内部还常对 Q、K 再做一次归一化（QK-Norm）。',['前置 RMSNorm：全部','前后都做：Gemma 3','QK-Norm：Qwen3、Gemma 3、MiniMax-M2']],
+att:['差别最大的地方：每个 token 存多少 KV（GQA、MQA、MLA），每个查询看多少历史（窗口、分块、稀疏），以及有多少层换成线性注意力。位置编码也在这里：RoPE、部分 RoPE 或干脆不加（NoPE）。第 2、4 部分细讲。',['GQA：Llama、Qwen3、gpt-oss、Gemma 3','MLA：DeepSeek-V3、Kimi K2','稀疏：Qwen4、Kimi K3.1、M4','线性混合：M1、Qwen4、Nemotron、Kimi K3.1','压缩：DeepSeek-V4']],
+r1:['把子层的输出加回输入，让梯度和信息能直接穿过很深的网络。几乎所有模型都用最普通的加法；DeepSeek-V4 换成了 mHC：4 条并行的残差流，用双随机矩阵混合。',['普通残差：几乎全部','mHC 4 条流：DeepSeek-V4']],
+n2:['同上，前馈网络之前再做一次 RMSNorm。',['前置 RMSNorm：全部']],
+ffn:['对每个 token 单独做的两层（门控）前馈网络，占了大部分参数。稠密模型每个 token 都过同一个；MoE 拆成很多专家，每个 token 只走几个。第 3 部分细讲。',['稠密：Llama 3.1、Gemma 3','少量大专家：MiniMax-M1（32 选 2）','大量小专家：DeepSeek、Kimi、Qwen、M4','稠密 / MoE 交替：Llama 4']],
+r2:['同上，把前馈网络的输出加回去，然后进入下一个块。',['普通残差：几乎全部','mHC：DeepSeek-V4']],
+head:['最后一次归一化，再乘输出矩阵，得到词表上每个 token 的分数。不少模型在这之后还挂一个 MTP 层，训练时多预测一个 token，推理时当投机解码的草稿。',['MTP：DeepSeek-V3 / V4、Qwen4、Nemotron 3 Super','无 MTP：Llama、Gemma、gpt-oss']]};
+let cur='att';
+const b=([k,t,s])=>`<button data-k="${k}" class="${k===cur?'cur':''}"><span>${t}</span><small>${s}</small></button>`;
+const draw=()=>{$('bkB').innerHTML=b(P[0])+`<div class="grp">${P.slice(1,7).map(b).join('')}</div>`+b(P[7]);
+const [t,c]=D[cur];$('bkO').innerHTML=`<b>${P.find(x=>x[0]===cur)[1]}</b>：${t}<div class="chips">${c.map(x=>`<span>${x}</span>`).join('')}</div>`};
+$('bkB').onclick=e=>{const x=e.target.closest('[data-k]');if(x){cur=x.dataset.k;draw()}};draw();
+}
+
+/* ---------- lineup ---------- */
+{
+const S=[['d','发布时间'],['T','总参数'],['kv','每 token KV']];let s='d';
+const TY={d:'稠密',m:'MoE',h:'混合'};
+const draw=()=>{$('luS').innerHTML=S.map(([k,t])=>`<button class="btn${k===s?' pri':''}" data-s="${k}">${t}</button>`).join('');
+const L=[...M].sort((a,b)=>s==='d'?a.d.localeCompare(b.d):s==='T'?b.T-a.T:(kvTok(b)??-1)-(kvTok(a)??-1));
+$('luG').innerHTML=L.map(m=>`<div><b>${m.n}</b><span class="k">${m.o} · ${m.d}</span><br><span class="ty ${m.ty}">${TY[m.ty]}</span><div style="margin-top:6px">总 ${fP(m.T)} / 激活 ${fP(m.A)} · ${m.L} 层</div><div class="k">KV ${m.kv?fK(kvTok(m))+' / token':'未公开'}</div><div style="margin-top:4px">${m.at}</div></div>`).join('')};
+$('luS').onclick=e=>{const x=e.target.closest('[data-s]');if(x){s=x.dataset.s;draw()}};draw();
+}
+
+/* ---------- head sharing ---------- */
+{
+const H={MHA:[8,'每个查询头有自己的 K、V。每层每 token 存 2 × 头数 × 每头维度 个数：128 个头、每头 128 维时是 32,768 个。'],
+GQA:[2,'4 个查询头共用一组 K、V（图里 8 个头分 2 组）。Llama 3.1 70B 是 64 个头共用 8 组：每层每 token 存 2 × 8 × 128 = 2,048 个数，是 MHA 的 1/8。'],
+MQA:[1,'所有查询头共用一组 K、V：每层每 token 存 2 × 128 = 256 个数。M4 更进一步让 K 和 V 是同一个 256 维向量，只存 256 个数。'],
+MLA:[0,'不存每个头的 K、V，而是存一个压缩向量（DeepSeek-V3 是 512 维）加一个带 RoPE 的 64 维 key，共 576 个数；计算时再投影回 128 个头。和 128 头的 MHA 比，少了约 57 倍。']};
+let cur='GQA';
+const draw=()=>{$('hvB').innerHTML=Object.keys(H).map(k=>`<button class="btn${k===cur?' pri':''}" data-k="${k}">${k}</button>`).join('');
+const g=H[cur][0];const q=rep(8,i=>`<i>Q${i+1}</i>`);
+let kv;if(g===0)kv=`<i class="kv" style="grid-column:1/-1;background:var(--mint)">潜向量 c（512）+ RoPE key（64）→ 投影回每个头</i>`;
+else{const w=8/g;kv=rep(g,i=>`<i class="kv" style="grid-column:span ${w};background:${i%2?'repeating-linear-gradient(45deg,var(--mint) 0 4px,var(--bg) 4px 7px)':'var(--mint)'}">KV${g>1?i+1:''}</i>`)}
+$('hvV').innerHTML=`<div class="r"><span>查询头</span><div class="cells">${q}</div></div><div class="r"><span>缓存</span><div class="cells">${kv}</div></div>`;
+$('hvO').textContent=H[cur][1]};
+$('hvB').onclick=e=>{const x=e.target.closest('[data-k]');if(x){cur=x.dataset.k;draw()}};draw();
+}
+
+/* ---------- attention masks ---------- */
+{
+const N=24,W=6,C=8,B=4;
+const pick=i=>{const bi=Math.floor(i/B),s=new Set([0,bi]);const cand=[...Array(bi).keys()].slice(1);cand.sort((a,b)=>((a*7+i*3)%5)-((b*7+i*3)%5));cand.slice(0,2).forEach(x=>s.add(x));return s};
+const MD={full:['完整',(i,j)=>j<=i,'每个查询看全部历史。要存全部 24 个位置的 KV，平均每个查询看 12.5 个。'],
+swa:['滑动窗口',(i,j)=>j<=i&&j>i-W,'只看最近 6 个。KV 最多存 6 个位置，上下文再长也不增长；但第 20 个 token 已经看不到第 1 个了，远处的信息只能靠一层层往上传。'],
+chunk:['分块',(i,j)=>j<=i&&Math.floor(j/C)===Math.floor(i/C),'每 8 个一块，只在块内看。和滑动窗口类似，KV 最多存一块；块的开头几个 token 能看到的历史很少。Llama 4 用 8,192 的块，并让每 4 层里的 1 层看完整上下文来补。'],
+sparse:['块稀疏',(i,j)=>j<=i&&pick(i).has(Math.floor(j/B)),'历史每 4 个一块。每个查询除了自己所在的块和第 1 块，再挑 2 块看。KV 仍然要全部存着（索引器要能挑任何一块），省的是计算和读取量。真实模型里挑哪几块由索引器打分决定，这里是随便选的。'],
+lin:['线性',()=>false,'没有掩码，也不存 KV。每层只维护一个固定大小的状态矩阵，每来一个 token 更新一次，查询时从状态里读。显存和计算都不随上下文增长，代价是不能逐字回查远处的某个 token。']};
+let cur='swa';
+const draw=()=>{$('mkB').innerHTML=Object.entries(MD).map(([k,v])=>`<button class="btn${k===cur?' pri':''}" data-k="${k}">${v[0]}</button>`).join('');
+const f=MD[cur][1];let h='';for(let i=0;i<N;i++)for(let j=0;j<N;j++)h+=`<i class="${f(i,j)?'a':''}"></i>`;
+$('mkV').innerHTML=h;$('mkO').textContent=MD[cur][2]};
+$('mkB').onclick=e=>{const x=e.target.closest('[data-k]');if(x){cur=x.dataset.k;draw()}};draw();
+}
+
+/* ---------- KV cache calculator ---------- */
+{
+const R=M.filter(m=>m.kv);let sorted=false;const HBM=80e9,LO=7,HI=12.2;
+const pos=v=>Math.max(0,Math.min(100,(Math.log10(v)-LO)/(HI-LO)*100));
+const draw=()=>{const L=2**+$('kcL').value;$('kcLv').textContent=L>=2**20?'1M':(L/1024)+'K';
+let rows=R.map(m=>{const t=m.kv.reduce((s,[c,b,cap])=>s+c*b*(cap?Math.min(L,cap):L),0);return[m,t]});
+if(sorted)rows.sort((a,b)=>b[1]-a[1]);
+$('kcB').innerHTML=rows.map(([m,t])=>{const over=m.ctx&&L>m.ctx;return `<div class="kvr2" style="${over?'opacity:.45':''}"><span>${m.n}<small>${fK(kvTok(m))} / token${over?' · 超出原生上下文':''}</small></span><div class="bar"><i class="${t>HBM?'over':''}" style="width:${pos(t)}%"></i><s style="left:${pos(HBM)}%"></s></div><b>${fB(t)}</b></div>`}).join('');
+const mx=rows.reduce((a,b)=>b[1]>a[1]?b:a),mn=rows.reduce((a,b)=>b[1]<a[1]?b:a);
+const n80=rows.filter(([,t])=>t>HBM).map(([m])=>m.n);
+$('kcO').innerHTML=`${$('kcLv').textContent} 上下文的一个请求：最大的是 <b>${mx[0].n}</b>（${fB(mx[1])}），最小的是 <b>${mn[0].n}</b>（${fB(mn[1])}），相差约 <b>${Math.round(mx[1]/mn[1])}</b> 倍。${n80.length?`超过一张 80 GB 卡的：${n80.join('、')}（还没算权重）。`:'都能放进一张 80 GB 的卡（还没算权重）。'}${rows.some(([m])=>m.ctx&&L>m.ctx)?'灰色的行已超出该模型的原生上下文，只作对比。':''}${L>=2**18?' 上下文越长，窗口层的占比越小，Gemma 3 和 gpt-oss 的总量越接近"只算全局层"。':''}`};
+$('kcL').oninput=draw;$('kcSort').onclick=()=>{sorted=!sorted;$('kcSort').classList.toggle('on',sorted);draw()};draw();
+}
+
+/* ---------- expert grid ---------- */
+{
+const R=M.filter(m=>m.E);let cur='d3';let seed=3;
+const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
+const lc=(n,k)=>{let s=0;for(let i=0;i<k;i++)s+=Math.log10(n-i)-Math.log10(i+1);return s};
+const draw=()=>{$('egB').innerHTML=R.map(m=>`<button class="btn${m.id===cur?' pri':''}" data-k="${m.id}">${m.n}</button>`).join('');
+const m=byId[cur],[N,k,sh]=m.E;const on=new Set();while(on.size<k)on.add(Math.floor(rnd()*N));
+$('egV').innerHTML=(sh?'<i class="sh" title="共享专家"></i>':'')+rep(N,i=>`<i class="${on.has(i)?'on':''}"></i>`);
+const c=lc(N,k);
+$('egO').innerHTML=`<b>${m.n}</b>：每层 ${N} 个路由专家，每个 token 选 <b>${k}</b> 个${sh?'，再加 1 个共享专家':'，没有共享专家'}。路由专家只用到 ${(k/N*100).toFixed(k/N<.01?2:1)}%。选法共有约 10<sup>${c.toFixed(0)}</sup> 种组合。${m.id==='l4'?' Maverick 是一层稠密、一层 MoE 交替。':''}${m.id==='nm'?' 专家在压低维度后的潜空间里计算。':''}${m.id==='v4'?' 前 3 层由固定的哈希表按 token 编号选专家。':''}`};
+$('egB').onclick=e=>{const x=e.target.closest('[data-k]');if(x){cur=x.dataset.k;draw()}};$('egR').onclick=draw;draw();
+}
+
+/* ---------- total vs active scatter ---------- */
+{
+const X0=56,X1=444,Y0=300,Y1=18,xl=[1,Math.log10(4000)],yl=[0,Math.log10(150)];
+const px=v=>X0+(Math.log10(v)-xl[0])/(xl[1]-xl[0])*(X1-X0),py=v=>Y0-(Math.log10(v)-yl[0])/(yl[1]-yl[0])*(Y0-Y1);
+const LB={l3:['end',-8,4],g3:['start',9,4],q3:['middle',0,-9],l4:['start',8,4],m1:['end',-9,4],d3:['middle',0,-10],k2:['middle',0,16],go:['start',8,4],v4:['middle',0,16],nm:['end',-8,4],k3:['end',-8,4],q4:['start',8,4],m4:['end',-8,4]};
+let sel=null;
+const draw=()=>{let h='';
+for(const v of [10,30,100,300,1000,3000])h+=`<line class="gr" x1="${px(v)}" x2="${px(v)}" y1="${Y1}" y2="${Y0}"/><text x="${px(v)}" y="${Y0+16}" text-anchor="middle">${v>=1000?v/1000+'T':v+'B'}</text>`;
+for(const v of [1,3,10,30,100])h+=`<line class="gr" x1="${X0}" x2="${X1}" y1="${py(v)}" y2="${py(v)}"/><text x="${X0-6}" y="${py(v)+4}" text-anchor="end">${v}B</text>`;
+h+=`<text x="${(X0+X1)/2}" y="${Y0+32}" text-anchor="middle">总参数（对数）</text><text x="14" y="${(Y0+Y1)/2}" text-anchor="middle" transform="rotate(-90 14 ${(Y0+Y1)/2})">激活参数（对数）</text>`;
+h+=`<defs><clipPath id="scC"><rect x="${X0}" y="${Y1}" width="${X1-X0}" height="${Y0-Y1}"/></clipPath><pattern id="scH" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" style="fill:var(--bg)"/><rect width="3" height="5" style="fill:var(--mint)"/></pattern></defs>`;
+h+=`<g clip-path="url(#scC)">`+[[1,'100%'],[.1,'10%'],[.01,'1%']].map(([r,t])=>`<line x1="${px(10)}" y1="${py(10*r)}" x2="${px(4000)}" y2="${py(4000*r)}" style="stroke:var(--mute);stroke-dasharray:5 4"/><text x="${px(Math.min(4000,150/r)*0.7)}" y="${py(Math.min(4000,150/r)*0.7*r)-5}" style="fill:var(--mute)">${t}</text>`).join('')+`</g>`;
+for(const m of M){const [a,dx,dy]=LB[m.id],x=px(m.T),y=py(m.A);
+h+=`<circle cx="${x}" cy="${y}" r="7" data-k="${m.id}" class="${sel===m.id?'sel':''}" tabindex="0" role="button" aria-label="${m.n}" style="fill:${m.ty==='d'?'var(--inv)':m.ty==='m'?'var(--mint)':'url(#scH)'};stroke:var(--ink);stroke-width:${sel===m.id?3:1.2}"/><text x="${x+dx}" y="${y+dy}" text-anchor="${a}">${m.n.replace(/-A\d+B$/,'').replace('MiniMax-','')}</text>`}
+$('scS').innerHTML=h;
+if(sel){const m=byId[sel];$('scO').innerHTML=`<b>${m.n}</b>（${m.o}，${m.d}）：总 ${fP(m.T)}，激活 ${fP(m.A)}，激活比例 <b>${(m.A/m.T*100).toFixed(1)}%</b>。${m.E?`每层 ${m.E[0]} 个路由专家选 ${m.E[1]} 个${m.E[2]?' + 1 个共享专家':''}。`:'稠密模型。'}`}};
+const hit=e=>{const c=e.target.closest('circle[data-k]');if(c){sel=c.dataset.k;draw()}};
+$('scS').onclick=hit;$('scS').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hit(e)}};draw();
+}
+
+/* ---------- layer strips ---------- */
+{
+let cur='q4';
+const CNT=p=>{const c={};for(const x of p)c[x]=(c[x]||0)+1;return c};
+const NM={F:'完整',L:'窗口 / 分块',S:'稀疏',H:'重度压缩',R:'线性 / 状态'};
+const draw=()=>{$('lsV').innerHTML=M.map(m=>{const c=CNT(m.p);return `<button data-k="${m.id}" class="${m.id===cur?'cur':''}">${m.n}<small>${m.L} 层 · ${Object.entries(c).map(([k,v])=>`${NM[k]} ${v}`).join(' · ')}</small></button><div class="st" aria-hidden="true">${[...m.p].map(x=>`<i class="${x}"></i>`).join('')}</div>`}).join('');
+const m=byId[cur],c=CNT(m.p),full=(c.F||0)+(c.S||0);$('lsO').innerHTML=`<b>${m.n}</b>：${m.w}${m.ty!=='d'||c.L?` <span class="note">能看到完整上下文的层（完整 + 稀疏）占 ${full} / ${m.L}。</span>`:''}`};
+$('lsV').onclick=e=>{const x=e.target.closest('[data-k]');if(x){cur=x.dataset.k;draw()}};draw();
+}
+
+/* ---------- delta rule toy ---------- */
+{
+const D=8;let delta=true,S,P,seed;
+const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const g=()=>{let u=0;while(!u)u=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rnd())};
+const unit=()=>{const v=[...Array(D)].map(g),n=Math.hypot(...v);return v.map(x=>x/n)};
+const mv=(A,x)=>A.map(r=>r.reduce((s,a,j)=>s+a*x[j],0));
+const reset=()=>{S=[...Array(D)].map(()=>new Array(D).fill(0));P=[];seed=12345};
+const write=()=>{const k=unit(),v=unit();const r=delta?mv(S,k).map((x,i)=>v[i]-x):v;for(let i=0;i<D;i++)for(let j=0;j<D;j++)S[i][j]+=r[i]*k[j];P.push([k,v])};
+const draw=()=>{$('lnD').textContent=delta?'规则：Delta':'规则：普通线性';
+const er=P.map(([k,v])=>{const o=mv(S,k);return Math.hypot(...o.map((x,i)=>x-v[i]))});
+$('lnV').innerHTML=er.length?er.map((e,i)=>`<div class="dr"><span>第 ${i+1} 对</span><div class="bar"><i class="${e>.5?'bad':''}" style="width:${Math.min(e,1.5)/1.5*100}%"></i></div><b>${(e*100).toFixed(0)}%</b></div>`).join(''):'<p class="note">还没有写入。</p>';
+const avg=er.length?er.reduce((a,b)=>a+b,0)/er.length:0;
+$('lnO').innerHTML=er.length?`已写入 <b>${P.length}</b> 对，状态是 ${D} × ${D}。平均读回误差 <b>${(avg*100).toFixed(0)}%</b>。${delta?(P.length<=D?' delta 规则保证刚写入的那一对能精确读回（误差 0）；更早的几对会受到干扰，因为随机的键之间不完全正交。':' 超过维度以后，新写入只能覆盖旧的，越早写入的误差越大：状态"记不下"了。'):' 普通线性注意力只加不减，哪怕只写几对，读回来也混着别的值；第 1 对之后误差就明显了。'}`:'点"写入一对"开始。'};
+$('lnD').onclick=()=>{delta=!delta;const n=P.length;reset();for(let i=0;i<n;i++)write();draw()};
+$('lnW').onclick=()=>{if(P.length<24){write();draw()}};$('lnW4').onclick=()=>{for(let i=0;i<4&&P.length<24;i++)write();draw()};
+$('lnZ').onclick=()=>{reset();draw()};reset();for(let i=0;i<3;i++)write();draw();
+}
+
+/* ---------- big table ---------- */
+{
+const TY={d:'稠密',m:'MoE',h:'混合'};
+$('tbT').innerHTML=`<thead><tr><th>模型</th><th>机构 · 时间</th><th>类型</th><th>总 / 激活</th><th>层数</th><th>注意力</th><th>每 token KV</th><th>专家（每 token）</th><th>原生上下文</th></tr></thead><tbody>`+
+[...M].sort((a,b)=>a.d.localeCompare(b.d)).map(m=>`<tr><td>${m.n}</td><td>${m.o} · ${m.d}</td><td>${TY[m.ty]}</td><td>${fP(m.T)} / ${fP(m.A)}</td><td>${m.L}</td><td>${m.at}</td><td>${m.kv?fK(kvTok(m)):'—'}</td><td>${m.E?`${m.E[0]} 选 ${m.E[1]}${m.E[2]?' + 1 共享':''}`:'—'}</td><td>${m.ctx?(m.ctx>=1e6?'1M':m.ctx/1024+'K'):'—'}</td></tr>`).join('')+'</tbody>';
+}
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stk td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</body>
+</html>

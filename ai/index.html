@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI 架构 · ainote</title>
-<meta name="description" content="以 MiniMax-M4 技术报告为案例的大模型架构互动笔记：分词、注意力、KV cache、稀疏注意力、MoE、FP4、分布式训练、RL 后训练、LoRA / QLoRA 微调与推理服务。">
+<meta name="description" content="以 MiniMax-M4 技术报告为案例的大模型架构互动笔记：分词、注意力、KV cache、稀疏注意力、MoE、FP4、分布式训练、RL 后训练、LoRA / QLoRA 微调与推理服务；另附一次 0.6B 数学模型训练实战（评测截断、置信区间、SFT 掉分、GRPO 稳定性）。">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -61,7 +61,7 @@ input[type=text]{min-height:44px;font:16px "Familjen Grotesk","PingFang SC",sans
 </style>
 <header class="band hero"><div class="wrap">
 <h1>AI 架构：<br>一个 token 怎样穿过 2.7T 参数的模型</h1>
-<p>以 MiniMax-M4 技术报告为案例。先补上报告默认你已经懂的基础（分词、注意力、KV cache），再看它的前沿设计：稀疏注意力、混合专家、FP4、多集群强化学习。每一层都有可以动手的模型。</p>
+<p>以 MiniMax-M4 技术报告为案例。先补上报告默认你已经懂的基础（分词、注意力、KV cache），再看它的前沿设计：稀疏注意力、混合专家、FP4、多集群强化学习。每一层都有可以动手的模型。最后一部分是我自己在 0.6B 小模型上的训练实战笔记。</p>
 <div class="facts">
 <div><b>2.74T</b><span>总参数</span></div><div><b>66B</b><span>每个 token 激活的参数</span></div><div><b>1M</b><span>上下文窗口（token）</span></div><div><b>68</b><span>层，其中前 4 层稠密</span></div><div><b>384 + 1</b><span>路由专家 + 共享专家，每 token 选 4 个</span></div>
 </div>
@@ -628,6 +628,181 @@ svg text{paint-order:stroke;stroke:var(--soft);stroke-width:4px;font:12px "Famil
 </div></section>
 
 
+<section class="part" id="p-lab" aria-labelledby="p-lab-h"><div class="wrap"><span class="pn" aria-hidden="true">6</span><div><h2 id="p-lab-h">实战：在一张笔记本显卡上训练 0.6B 数学模型</h2><p>前五部分讲的是前沿大模型怎么做。这一部分是我自己的一轮实验笔记：在 Qwen3-0.6B 上试 SFT、蒸馏和 GRPO，大多数试点都没过门槛。失败本身就是最好的教材：评测长度、置信区间、"停不下来"的模型、RL 崩溃，都是在这里第一次真正碰到的。</p><ol><li><a href="#lab-plan">试点与门槛</a></li><li><a href="#lab-eval">评测长度与截断</a></li><li><a href="#lab-ci">置信区间与配对比较</a></li><li><a href="#lab-sft">SFT 为什么反而掉分</a></li><li><a href="#lab-grpo">GRPO：从崩溃到稳定</a></li><li><a href="#lab-check">多想一步：检查清单</a></li></ol></div></div></section>
+
+<style>
+.lab-tl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.lab-tl button{min-height:76px;text-align:left;padding:8px 10px;border-radius:10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);font:500 14px "Familjen Grotesk","PingFang SC",sans-serif;cursor:pointer}.lab-tl button small{display:block;font:500 12px "IBM Plex Mono",monospace;opacity:.75;margin-top:4px}
+.lab-tl button.fail{border-style:dashed}
+.vd{display:inline-block;border-radius:99px;padding:0 9px;font-size:13px;font-weight:500;border:1.5px solid var(--ink);margin-left:6px;vertical-align:.15em}.vd.ok{background:var(--mint);color:var(--mk);border-color:var(--mk)}.vd.no{background:var(--inv);color:var(--invk)}
+@media(max-width:520px){.lab-tl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" id="lab-plan"><div class="wrap">
+<div class="sec">
+<div>
+<h2>试点与门槛：先花 1–3 小时，再决定要不要花 30 小时</h2>
+<p>设定：底座是 <b>Qwen3-0.6B</b>，全部在一张 12 GB 的笔记本显卡上训练和评测。目标是数学推理。</p>
+<ul class="pts">
+<li><b>用思考模式评测</b>：同一个 0.6B，关掉思考时 MATH500（200 题子集）只有 0.491，打开思考（先在 <code>&lt;think&gt;</code> 里写草稿）是 0.691。所以训练数据和评测都要用思考格式，否则一开始就在和一个被削弱的基座比。</li>
+<li><b>试点 + 门槛（go / no-go）</b>：每个想法先用 1–3 GPU 小时跑一个小版本，在固定的快测集上和基座比；不过门槛就不跑完整版。快测集 = MATH500 里抽 100 题 + AMC23 的 40 题，每题采样 4 次，共 560 个样本。</li>
+<li><b>冻结底座 + 零初始化的新部件</b>：新加的模块（LoRA、门控、专家）都从"输出为 0"开始，所以训练第 0 步模型和底座一模一样（原理见<a href="#lora">LoRA 一节</a>的 B = 0）。再配一个<b>同样参数量的普通 LoRA</b> 当对照组，才能分清"新结构有用"和"只是多了参数"。</li>
+<li><b>两种信号</b>：留出集上的 loss 便宜，适合试点中途看趋势；但门槛只看准确率。后面会看到，loss 降了、准确率反而掉了的情况真的会发生。</li>
+</ul>
+<p>右边是这一轮的全部试点。虚线框 = 没过门槛。</p>
+</div>
+<div>
+<div class="lab-tl" id="labT"></div>
+<div class="panel" id="labD" style="margin-top:10px"></div>
+</div>
+</div>
+</div></section>
+
+<style>
+.ec{position:relative;height:150px;margin:8px 0 4px}.ec svg{width:100%;height:100%;display:block}
+.ec text{font:500 11px "IBM Plex Mono",monospace;fill:var(--mute)}
+</style>
+<section class="band alt" id="lab-eval"><div class="wrap">
+<div class="sec">
+<div>
+<h2>评测长度上限：8k 和 32k 测的不是同一件事</h2>
+<p>思考模式下，模型先写一大段草稿再给答案。评测时必须给生成长度设上限；写到上限还没给出答案，这个样本就被<b>截断</b>，一律算错。</p>
+<ul class="pts">
+<li>最初的快测用了 8k 上限。基座在快测集上平均要写 <b>8,134</b> 个 token，于是 560 个样本里有 <b>162</b> 个（29%）被截断，测出 0.584。</li>
+<li>换成 Qwen3 官方建议的 32k 上限后，截断降到 <b>24</b> 个（4%），同一个基座测出 <b>0.650</b>。前面所有用 8k 判的门槛，基准线都低了约 6.6 分。</li>
+<li>8k 下测到的其实是"能力 × 能不能在 8k 以内写完"。如果一种训练让模型变长，8k 会把它冤枉得更狠；反过来，如果它让模型变短，8k 会把它夸大。所以<b>不同模型的长度分布不同时，短上限的比较是有偏的</b>。</li>
+<li>代价：一次 32k 评测要 1.5–3.5 小时，是 8k 的 4–8 倍。最后的规则是：门槛一律用 32k，8k 只作参考。</li>
+</ul>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">上限设在哪里，会砍掉多少样本</h3>
+<div class="sl"><label for="ecC">生成上限</label><input type="range" id="ecC" min="0" max="7" step="1" value="3"><output id="ecCv"></output></div>
+<div class="ec"><svg id="ecS" viewBox="0 0 400 150" preserveAspectRatio="none" role="img" aria-label="基座输出长度的分布，以及生成上限的位置"></svg></div>
+<div class="stat" id="ecO"></div>
+<p class="note" style="margin-top:8px">曲线是基座输出长度的示意分布：一个对数正态分布，参数按实测的两个点拟合（8k 截断 29%，32k 截断 4.3%），横轴是对数刻度。实测准确率只有 8k 和 32k 两档，其他档位只显示截断比例。</p>
+</div>
+</div>
+</div></section>
+
+<style>
+.fp{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 11.5em;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+.fp .ax{position:relative;height:22px}.fp .ax s{position:absolute;top:0;bottom:0;border-left:1px dashed var(--mute)}.fp .ax i{position:absolute;top:9px;height:4px;background:var(--ink);border-radius:2px}.fp .ax i.z{background:var(--mute)}.fp .ax b{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--mint);border:1.5px solid var(--mk)}
+.fp > b{font:500 13px "IBM Plex Mono",monospace;text-align:right;white-space:nowrap}
+@media(max-width:560px){.fp{grid-template-columns:minmax(0,1fr) 11.5em}.fp .ax{grid-column:1/-1;grid-row:2}}
+</style>
+<section class="band" id="lab-ci"><div class="wrap">
+<div class="sec">
+<div>
+<h2>置信区间：差 3 分到底算不算差</h2>
+<p>评测分数本身是随机的：采样有温度，题目也只是题库里的一小部分。同一个模型测两次，分数就会不一样。</p>
+<ul class="pts">
+<li><b>标准误</b>：把 n 个样本当成独立的对错，准确率的标准误 ≈ √(p(1−p)/n)。95% 区间约 ±1.96 倍标准误。560 个样本、准确率 0.65 时，单个模型的区间约 ±4 分。</li>
+<li><b>两个模型相减</b>，两边的噪声叠加，区间放大 √2 倍。但如果两个模型<b>做的是同一批题</b>，难题对两边都难，误差有一部分会抵消。这就是<b>配对比较</b>：按题配对算差，再对题目做 bootstrap 重抽样求区间。右边的"相关系数"就是控制抵消多少。</li>
+<li><b>还有一层</b>：同一道题的 4 次采样并不独立（难题 4 次都错的概率很高），所以真实的有效样本数比 560 少。按题而不是按样本做 bootstrap，就是为了把这一点算进去。</li>
+<li><b>读法</b>：区间整个在 0 的一侧，才说"显著更好 / 更差"；跨过 0 就只能说"没测出差别"，而不是"没有差别"。</li>
+</ul>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">样本量、准确率和配对，各让区间变窄多少</h3>
+<div class="sl"><label for="ciN">样本数</label><input type="range" id="ciN" min="0" max="7" step="1" value="5"><output id="ciNv"></output></div>
+<div class="sl"><label for="ciP">准确率</label><input type="range" id="ciP" min="0.1" max="0.9" step="0.05" value="0.65"><output id="ciPv"></output></div>
+<div class="sl"><label for="ciR">配对相关系数</label><input type="range" id="ciR" min="0" max="0.9" step="0.05" value="0.5"><output id="ciRv"></output></div>
+<div class="out" id="ciO"></div>
+<p class="note" style="margin-top:8px">按独立样本的正态近似计算，只用来看量级。64 个样本那一档对应下面 GRPO v3 的验证曲线：每个点 ±11 分，曲线上 0.72 → 0.64 的下降还在噪声范围里。</p>
+</div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3 style="margin-top:0">这一轮所有和基座的比较（差值，单位：分，95% 配对 bootstrap 区间）</h3>
+<div id="ciF"></div>
+<p class="note" style="margin-top:8px">圆点 = 差值，横线 = 区间，虚线 = 0。灰色横线表示区间跨过 0，没测出差别。8k 的几行基准线本身就偏低（见上一节）。</p>
+</div>
+</div></section>
+
+<style>
+.sdt{display:grid;grid-template-columns:7em minmax(0,1fr) 4em;gap:8px;align-items:center;margin:6px 0;font-size:14px}.sdt i{display:block;height:20px;border-radius:4px;background:var(--inv)}.sdt i.m{background:var(--mint);border:1px solid var(--mk)}.sdt b{font:500 13px "IBM Plex Mono",monospace;text-align:right}
+</style>
+<section class="band alt" id="lab-sft"><div class="wrap">
+<div class="sec">
+<div>
+<h2>SFT 为什么反而掉分：模型学会了想，没学会停</h2>
+<p>直觉上，拿更强模型的解题过程（或自己做对的题）来微调，分数应该涨。这一轮三次都掉了，而且原因各不相同：</p>
+<ul class="pts">
+<li><b>S1 自蒸馏</b>（全量微调，只学自己做对的轨迹）：MATH500 从 0.709 掉到 0.653；陷入重复循环的样本从 17 个涨到 44 个。数据量减到 1/6 重跑，仍然掉 3.8 分，区间 [−6.6, −0.9]，排除了"数据太多练过头"。分布被训得更尖（熵塌缩），一旦进入某个句式就出不来。</li>
+<li><b>试点 B</b>（LoRA，学 DeepSeek-R1 风格的外部长推理数据）：8k 下掉 9.3 分，而且训练 token 越多掉得越多。外部数据平均 4.7k token，比模型自己的 2.7k 长得多。</li>
+<li><b>试点 C</b>（80% 外部 + 20% 自己的轨迹）：在自己轨迹上的 loss 降了 6.8%，准确率却掉了。<b>loss 降不等于会做题</b>。</li>
+</ul>
+<p>C 在 32k 下复测，差距不但没缩小，反而从 −5.9 扩大到 −10.5 分。看截断就明白了：C 有 152 个样本写到 32k 都没停，其中 97% 是重复循环（反复"再检查一遍"，有时把对的答案改错）。右边把这些截断样本去掉再比：</p>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">32k 下，试点 C 相对基座</h3>
+<div class="row" style="margin-bottom:8px"><button class="btn on" id="lsA">全部 140 题</button><button class="btn" id="lsB">只看两边都写完的样本</button></div>
+<div id="lsG"></div>
+<div class="out" id="lsO"></div>
+<h3>排除了什么</h3>
+<p style="margin:0">"停不下来"最常见的工程原因是结束符没进损失：如果 <code>&lt;/think&gt;</code> 或 <code>&lt;|im_end|&gt;</code> 的标签被掩掉，模型从来没被教过"在这里停"。这一轮专门检查过：pad 和 eos 是不同的 token，两个结束符都在标签里，没有被截断的训练样本，对话模板和推理时一致。所以掉分是学到的风格造成的，不是管线 bug。</p>
+</div>
+</div>
+</div></section>
+
+<style>
+.gr{display:grid;grid-template-columns:5.4em 4.6em 4.2em minmax(0,1fr) 4.6em;gap:6px;align-items:center;font-size:14px;margin:4px 0}.gr b{font:500 13px "IBM Plex Mono",monospace;text-align:right}
+.gr .zb{position:relative;height:20px;border-left:1px solid var(--line);border-right:1px solid var(--line)}.gr .zb i{position:absolute;top:2px;bottom:2px;border-radius:3px}.gr .zb i.p{background:var(--mint);border:1px solid var(--mk)}.gr .zb i.n{background:var(--inv)}.gr .zb i.m{background:repeating-linear-gradient(-45deg,var(--line) 0 3px,transparent 3px 6px);left:0;right:0}.gr .zb s{position:absolute;top:0;bottom:0;left:50%;border-left:1px dashed var(--mute)}
+.gr .btn{min-height:36px;padding:0 6px;font-size:14px}.gr .btn.t{border-style:dashed}
+@media(max-width:560px){.gr{grid-template-columns:4.4em 4em 3.6em minmax(0,1fr) 3.2em;gap:4px}}
+.gv{width:100%;max-width:460px;display:block;margin-top:6px}.gv text{font:500 11px "IBM Plex Mono",monospace;fill:var(--mute)}
+</style>
+<section class="band" id="lab-grpo"><div class="wrap">
+<div class="sec">
+<div>
+<h2>GRPO：从崩溃到稳定</h2>
+<p>SFT 走不通，就换成让模型自己做题、按对错打分的强化学习。算法是 <b>GRPO</b>（原理见<a href="#rl">后训练一节</a>）：每题采样一组（这里 8 条），优势 = 自己的奖励 − 组平均。</p>
+<ul class="pts">
+<li><b>v1 崩溃</b>：学习率 2×10⁻⁵，训练上限 6,144 token，损失按 token 求和（Dr. GRPO 的做法），截断样本照常算 0 分。到第 19 步停下时，在基座本来能做对 2/3 的题上，正确率从 0.59 掉到 0.06，截断率从 0.33 涨到 0.94，模型越写越长、不再闭合 <code>&lt;/think&gt;</code>。</li>
+<li><b>机制</b>：截断样本又长又是 0 分。按 token 求和时，一条样本对梯度的贡献和它的长度成正比，于是负向梯度大部分来自截断样本。这个信号说的是"整条都不好"，没有告诉模型"该停了"；更新让输出变长，变长又带来更多截断，形成正反馈。右边可以试。</li>
+<li><b>v2 修法</b>（参考 DAPO）：截断样本不参与损失（overlong masking）；每条样本先在自身 token 上平均，再在组内平均；学习率降到 1×10⁻⁶；训练上限放到 8k。结果不再崩溃，但 32k 快测 0.646 对基座 0.650，LoRA 权重的变化量只有约 0.02，<b>模型几乎没动</b>。</li>
+<li><b>v3</b>：学习率提到 4×10⁻⁶，其他不变（进行中）。小模型上 GRPO 的有效窗口很窄：公开研究（Open-RS）里 1.5B 模型在 50–100 步内就有收益，超过 150–200 步开始退化。</li>
+</ul>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">一组 8 条轨迹：谁在主导梯度</h3>
+<div class="row" style="margin-bottom:6px"><button class="btn on" id="grS">损失：按 token 求和</button><button class="btn" id="grM">截断样本：参与损失</button></div>
+<div class="gr note"><span>结果</span><span>长度</span><span>优势</span><span style="text-align:center">总推力（− / +）</span><b style="color:var(--mute)">占比</b></div>
+<div id="grG"></div>
+<div class="out" id="grO"></div>
+<p class="note" style="margin-top:8px">点"结果"可以在 对 → 错 → 截断 之间切换。奖励：对 = 1，错和截断 = 0。总推力 = 优势 × 权重：按 token 求和时权重 = 长度，按样本平均时每条权重相同。占比 = 这条轨迹占全组推力绝对值之和的比例。长度为示意，截断样本固定写满 6,144。</p>
+</div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3 style="margin-top:0">三个版本的训练曲线（固定验证题的正确率）</h3>
+<svg class="gv" id="grV" viewBox="0 0 460 170" role="img" aria-label="GRPO v1 与 v3 在固定验证题上的正确率随训练步数变化"></svg>
+<div class="scroll"><table>
+<thead><tr><th></th><th>学习率</th><th>截断样本</th><th>损失归一化</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>v1</td><td class="mono">2e-5</td><td>算 0 分，参与损失</td><td>按 token 求和</td><td>第 19 步崩溃，截断率 0.94</td></tr>
+<tr><td>v2</td><td class="mono">1e-6</td><td>不参与损失</td><td>每条样本先平均</td><td>稳定，但几乎没学到东西（−0.4，区间 [−3.7, +3.0]）</td></tr>
+<tr><td>v3</td><td class="mono">4e-6</td><td>不参与损失</td><td>每条样本先平均</td><td>进行中：第 5 步 0.78 之后回落到 0.64，截断率 0.13 → 0.27</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:8px">v1 只记录了起点和停止时的值（虚线连接），来自"基座能做对 2/3"的那批题，v3 来自固定的 64 个验证样本，两条线的题目不同，只适合看形状。v3 数据截至 2026-12-17 01:00（太平洋时间），每个点的 95% 区间约 ±11 分。</p>
+</div>
+<p class="src">来源：<a href="https://arxiv.org/abs/2402.03300">DeepSeekMath（GRPO）</a> · <a href="https://arxiv.org/abs/2503.14476">DAPO</a> · <a href="https://arxiv.org/abs/2503.20783">Understanding R1-Zero-Like Training（Dr. GRPO）</a> · <a href="https://arxiv.org/abs/2503.16219">RL for Reasoning in Small LLMs（Open-RS）</a> · <a href="https://arxiv.org/abs/2505.09388">Qwen3 技术报告</a></p>
+</div></section>
+
+<style>
+.ck{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}.ck div{border:1.5px solid var(--ink);border-radius:12px;padding:12px 14px;background:var(--bg)}.ck b{display:block;margin-bottom:4px}.ck small{display:block;margin-top:6px;color:var(--mute);font-size:13px}
+</style>
+<section class="band alt" id="lab-check"><div class="wrap">
+<h2>多想一步：看到一个结果，先排除这几件事</h2>
+<p style="max-width:72ch">这一轮最贵的教训是：第一眼的结论经常是错的。8k 门槛把基准线压低了 6.6 分；C 的"掉分"大部分是停不下来，不是不会做；v3 曲线的下滑还在噪声里。之后每个结果都先过一遍这张清单再下结论。</p>
+<div class="ck">
+<div><b>长度上限与截断</b>截断算错，所以上限决定了你在测什么。先看两边各截断了多少，再只比两边都写完的样本。<small>本轮：8k 下基座截断 29%，32k 下 4%</small></div>
+<div><b>样本量与区间</b>差值的区间跨过 0，就只能说没测出差别。曲线上的每个点也有误差棒。<small>本轮：64 个样本的点 ±11 分</small></div>
+<div><b>数据泄漏</b>训练题和评测题有没有重合？重合会让分数虚高。<small>本轮：训练集和快测集逐题查过，干净</small></div>
+<div><b>采样参数</b>温度、top-p、上限要和官方建议、和对照组完全一致。<small>本轮：思考模式按 Qwen3 建议采样</small></div>
+<div><b>指标是否有效</b>loss、截断率、长度只是代理指标，和准确率可能反向。<small>本轮：C 的 loss 降 6.8%，准确率掉 10.5 分</small></div>
+<div><b>管线 bug</b>所有训练过的模型都出现同一个症状时，先怀疑共用的代码：标签掩码、模板、结束符。<small>本轮：查过，没有 bug，是三个不同的机制</small></div>
+<div><b>对照组</b>新结构要和同样参数量的普通 LoRA 比；专家要和随机划分的专家比。否则分不清是结构有用还是参数多了。</div>
+<div><b>部件是否真的动了</b>"没变差"可能只是"没变"。看权重变化量和验证曲线是不是平的。<small>本轮：GRPO v2 的 LoRA 变化量只有约 0.02</small></div>
+</div>
+</div></section>
+
 <section class="part" id="p-ref" aria-labelledby="p-ref-h"><div class="wrap"><span class="pn" aria-hidden="true">附</span><div><h2 id="p-ref-h">附录</h2><p>这一章和计算机系统的联系，以及 MiniMax-M4 报告覆盖范围的对照表。</p><ol><li><a href="#link">与计算机系统的联系</a></li><li><a href="#map">知识地图</a></li></ol></div></div></section>
 
 <style>
@@ -982,6 +1157,91 @@ $('nfO').innerHTML=`平均绝对误差：均匀 4 位 <b>${eU.toFixed(4)}</b>，
 $('nfR').onclick=()=>{seed=(Math.random()*1e9)|0;draw()};draw();
 }
 
+/* ---------- part 6: 0.6B training lab ---------- */
+{
+/* timeline */
+const TL=[
+['S1 自蒸馏','全量 · 8k',0,['做法：基座自己采样，只留答对的轨迹，全量微调。','MATH500 0.653，基座 0.709；重复循环的样本 17 → 44。','数据减到 1/6 重跑：0.671 对 0.709，差 −3.8 分，区间 [−6.6, −0.9]，仍然显著更差。','结论：在已经 RL 过的小模型上，全量 SFT 哪怕学自己的答案也会伤到它。']],
+['试点 B','LoRA r64 · 外部数据',0,['做法：OpenMathReasoning 里中等长度、8k 以内的 R1 风格长推理，LoRA r64，训练约 3,000 万 token。','8k 快测 0.491，基座 0.584，差 −9.3 分 [−14.5, −4.1]；截断 204 对 162；在自己轨迹上的 loss 反而升高 34%。','训练 token 越多，掉得越多。','结论：0.6B 吸收不了外部长推理的风格。']],
+['试点 C','80% 外部 + 20% 自己',0,['做法：同 B，但混入 20% 自己做对的轨迹。','8k 快测 0.525 对 0.584，差 −5.9 分 [−10.5, −1.3]；截断 231。','在自己轨迹上的 loss 降了 6.8%，准确率却掉了：loss 不能单独当门槛。','32k 复测差距扩大到 −10.5 分，详见"SFT 为什么反而掉分"。']],
+['32k 复测','评测设置',1,['起因：8k 下基座有 29% 的样本被截断，判定被截断主导。','基座 32k：快测 0.650（8k 是 0.584），MATH500 0.7275，AMC23 0.456，截断 24 / 560，平均 8,134 token。','规则从此改为：门槛一律 32k，8k 只作参考。','同时查了训练管线（掩码、结束符、模板）和数据泄漏，都没有问题。']],
+['GRPO v1','lr 2e-5',0,['做法：200 题 × 每题 8 条 × 25 步，LoRA r32，训练上限 6,144 token，损失按 token 求和。','第 19 步停止：正确率 0.59 → 0.06，截断率 0.33 → 0.94。','模型越写越长、不再闭合 </think>。','结论：截断样本主导了负向梯度，形成正反馈。']],
+['GRPO v2','lr 1e-6 · 截断屏蔽',1,['改动：截断样本不参与损失，每条样本先平均，学习率降 20 倍，训练上限 8k。','32k 快测 0.646 对 0.650，差 −0.4 分 [−3.7, +3.0]；截断 12 对 24（两边截断的题几乎不重合，主要是采样噪声）。','LoRA 权重变化量约 0.02，验证曲线是平的。','结论：门槛形式上通过，但只证明了"不会崩"，没证明"有用"。']],
+['GRPO v3','lr 4e-6',2,['改动：只把学习率提到 4×10⁻⁶。','验证正确率（第 0 / 5 / 10 / 15 / 20 步）：0.72、0.78、0.67、0.66、0.64；截断率 0.13 → 0.27。','每个点只有 64 个样本，±11 分，还在噪声里，但方向不好。','状态：进行中，判定待定。之后排着 TIR（调用 Python 工具）的小规模冒烟。']]];
+const VD=['<span class="vd no">未过</span>','<span class="vd ok">通过</span>','<span class="vd">进行中</span>'];
+let tc=0;
+const drawTL=()=>{$('labT').innerHTML=TL.map((t,i)=>`<button class="${i===tc?'cur':''}${t[2]===0?' fail':''}" data-i="${i}">${t[0]}<small>${t[1]}</small></button>`).join('');
+const t=TL[tc];$('labD').innerHTML=`<h3 style="margin-top:0">${t[0]}${VD[t[2]]}</h3><ul class="pts">${t[3].map(x=>`<li>${x.replace(/</g,'&lt;')}</li>`).join('')}</ul>`};
+$('labT').onclick=e=>{const x=e.target.closest('[data-i]');if(x){tc=+x.dataset.i;drawTL()}};
+drawTL();
+
+/* eval cap: lognormal fitted to P(L>8192)=.29, P(L>32768)=.043 */
+const erf=x=>{const s=Math.sign(x);x=Math.abs(x);const t=1/(1+.3275911*x);return s*(1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x))};
+const z=[(Math.log(8192)),(Math.log(32768))],zq=[.5534,1.7169];
+const sig=(z[1]-z[0])/(zq[1]-zq[0]),mu=z[0]-zq[0]*sig;
+const over=c=>.5*(1-erf((Math.log(c)-mu)/(sig*Math.SQRT2)));
+const CAPS=[2048,4096,6144,8192,12288,16384,24576,32768],MEAS={8192:'0.584',32768:'0.650'};
+const lo=Math.log(512),hi=Math.log(131072),X=v=>(Math.log(v)-lo)/(hi-lo)*400;
+const pdf=l=>Math.exp(-((Math.log(l)-mu)**2)/(2*sig*sig));
+const drawEC=()=>{const c=CAPS[+$('ecC').value];$('ecCv').textContent=c>=1024?`${c/1024}k`:c;
+let a='',b='';for(let i=0;i<=200;i++){const v=Math.exp(lo+(hi-lo)*i/200),x=i*2,y=130-pdf(v)*115;(v<=c?(a+=`${a?'L':'M'}${x} ${y}`):(b+=`${b?'L':'M'}${x} ${y}`))}
+const cx=X(c);
+const ticks=[1024,4096,8192,32768,131072].map(t=>`<line x1="${X(t)}" y1="130" x2="${X(t)}" y2="134" style="stroke:var(--mute)"/><text x="${X(t)}" y="146" text-anchor="${t>=131072?'end':'middle'}">${t/1024}k</text>`).join('');
+$('ecS').innerHTML=`<path d="${a}L${cx} 130L0 130Z" style="fill:var(--mint);stroke:var(--mk);stroke-width:1"/><path d="${b?`M${cx} 130${b.replace('M','L')}L400 130Z`:''}" style="fill:var(--inv);opacity:.85"/><line x1="0" y1="130" x2="400" y2="130" style="stroke:var(--line)"/><line x1="${cx}" y1="8" x2="${cx}" y2="130" style="stroke:var(--ink);stroke-width:2;stroke-dasharray:4 3"/>${ticks}`;
+const o=over(c);$('ecO').innerHTML=`<span>截断比例 <b>${(o*100).toFixed(1)}%</b></span><span>560 个样本里约 <b>${Math.round(o*560)}</b> 个算错</span><span>实测准确率 <b>${MEAS[c]||'—'}</b></span>`};
+$('ecC').oninput=drawEC;drawEC();
+
+/* CI calculator */
+const NS=[64,140,280,400,500,560,1120,2240];
+const drawCI=()=>{const n=NS[+$('ciN').value],p=+$('ciP').value,r=+$('ciR').value;$('ciNv').textContent=n;$('ciPv').textContent=p.toFixed(2);$('ciRv').textContent=r.toFixed(2);
+const se=Math.sqrt(p*(1-p)/n)*100,h1=1.96*se,h2=h1*Math.SQRT2,h3=h1*Math.sqrt(2*(1-r));
+$('ciO').innerHTML=`单个模型：标准误 <b class="mono">${se.toFixed(1)}</b> 分，95% 区间 <b class="mono">±${h1.toFixed(1)}</b> 分<br>两个模型相减（不配对）：<b class="mono">±${h2.toFixed(1)}</b> 分<br>两个模型相减（同一批题配对）：<b class="mono">±${h3.toFixed(1)}</b> 分 → 差值小于这个数，就测不出来`};
+['ciN','ciP','ciR'].forEach(k=>$(k).oninput=drawCI);drawCI();
+
+/* forest plot */
+const FP=[['S1 自蒸馏（1/6 数据）','MATH500',-3.8,-6.6,-0.9],['试点 B','8k 快测',-9.3,-14.5,-4.1],['试点 C','8k 快测',-5.9,-10.5,-1.3],['试点 C','32k 快测',-10.5,-15.2,-5.9],['试点 C，只看都写完的','32k 快测',-3.3,-8.0,1.3],['GRPO v2','32k 快测',-0.4,-3.7,3.0]];
+const fx=v=>(v+18)/24*100;
+$('ciF').innerHTML=FP.map(([n,s,d,l,h])=>`<div class="fp"><span>${n}<br><small class="note">${s}</small></span><span class="ax"><s style="left:${fx(0)}%"></s><i class="${h>0?'z':''}" style="left:${fx(l)}%;width:${fx(h)-fx(l)}%"></i><b style="left:${fx(d)}%"></b></span><b>${d.toFixed(1)} [${l.toFixed(1)}, ${h>0?'+':''}${h.toFixed(1)}]</b></div>`).join('')+`<div class="fp note"><span></span><span class="ax" style="height:16px">${[-15,-10,-5,0,5].map(v=>`<small class="mono" style="position:absolute;left:${fx(v)}%;transform:translateX(-50%);font-size:12px">${v}</small>`).join('')}</span><span></span></div>`;
+
+/* SFT: all vs both-finished */
+let sdAll=true;
+const drawSD=()=>{$('lsA').classList.toggle('on',sdAll);$('lsB').classList.toggle('on',!sdAll);
+const r=sdAll?['全部样本','32k 快测',-10.5,-15.2,-5.9]:['两边都写完','32k 快测',-3.3,-8.0,1.3];
+$('lsG').innerHTML=`<div class="sdt"><span>基座截断</span><i style="width:${24/560*100*2.5}%"></i><b>24</b></div><div class="sdt"><span>C 截断</span><i style="width:${152/560*100*2.5}%"></i><b>152</b></div>`+
+`<div class="fp" style="margin-top:12px"><span>${r[0]}</span><span class="ax"><s style="left:${fx(0)}%"></s><i class="${r[4]>0?'z':''}" style="left:${fx(r[3])}%;width:${fx(r[4])-fx(r[3])}%"></i><b style="left:${fx(r[2])}%"></b></span><b>${r[2].toFixed(1)} [${r[3].toFixed(1)}, ${r[4]>0?'+':''}${r[4].toFixed(1)}]</b></div>`;
+$('lsO').innerHTML=sdAll?'把截断算作错，C 比基座低 <b>10.5</b> 分，区间整个在 0 以下。':'只比两边都在 32k 以内写完的样本，差距缩小到 <b>3.3</b> 分，区间跨过 0，没测出差别。所以 C 掉分的主要原因是<b>停不下来</b>，而不是不会做。注意这个子集偏向容易的题，不能直接说 C 的解题能力没变。'};
+$('lsA').onclick=()=>{sdAll=true;drawSD()};$('lsB').onclick=()=>{sdAll=false;drawSD()};drawSD();
+
+/* GRPO group */
+const GL=[1800,2400,3100,3900,6144,6144,2900,4500];let gs=[0,0,1,0,2,2,0,1];let sum=true,mask=false;
+const GN=['对','错','截断'];
+const drawGR=()=>{$('grS').textContent=sum?'损失：按 token 求和':'损失：每条样本先平均';$('grS').classList.toggle('on',sum);
+$('grM').textContent=mask?'截断样本：不参与损失':'截断样本：参与损失';$('grM').classList.toggle('on',mask);
+const len=gs.map((s,i)=>s===2?6144:GL[i]===6144?5200:GL[i]);
+const live=gs.map(s=>!(mask&&s===2));const rw=gs.map(s=>s===0?1:0);
+const idx=rw.map((_,i)=>i).filter(i=>live[i]);const mean=idx.length?idx.reduce((a,i)=>a+rw[i],0)/idx.length:0;
+const adv=rw.map((r,i)=>live[i]?r-mean:0);const push=adv.map((a,i)=>a*(sum?len[i]:1));
+const tot=push.reduce((a,b)=>a+Math.abs(b),0)||1,mx=Math.max(1e-9,...push.map(Math.abs));
+$('grG').innerHTML=gs.map((s,i)=>{const w=Math.abs(push[i])/mx*50;return `<div class="gr"><button class="btn${s===0?' pri':''}${s===2?' t':''}" data-i="${i}">${GN[s]}</button><span class="mono">${len[i].toLocaleString()}</span><span class="mono">${live[i]?(adv[i]>=0?'+':'')+adv[i].toFixed(2):'—'}</span><span class="zb">${live[i]?`<s></s><i class="${push[i]>=0?'p':'n'}" style="${push[i]>=0?`left:50%;width:${w}%`:`left:${50-w}%;width:${w}%`}"></i>`:'<i class="m"></i>'}</span><b>${live[i]?Math.round(Math.abs(push[i])/tot*100)+'%':'屏蔽'}</b></div>`}).join('');
+const neg=push.reduce((a,b)=>a+(b<0?-b:0),0),negT=push.reduce((a,b,i)=>a+(b<0&&gs[i]===2?-b:0),0);
+const nt=gs.filter(s=>s===2).length;
+$('grO').innerHTML=!idx.length?'所有样本都被屏蔽了，这一组没有梯度。':mean===0||mean===1?'组内奖励全一样，优势全为 0，这一组不产生梯度。GRPO 只从"有对有错"的组里学习。':nt&&!mask?`截断样本只占 ${nt}/8 条，却贡献了 <b>${Math.round(negT/neg*100)}%</b> 的负向推力。${sum?'按 token 求和让它们因为长而更重。试试切到"每条样本先平均"，再把截断样本屏蔽。':'它们的负向推力只说"整条不好"，没有指向"该停了"。试试把它们屏蔽。'}`:mask&&nt?`截断样本不再产生梯度，负向推力全部来自"写完了但答错"的样本，信号更干净。代价：模型也没被直接告知"写太长不好"，所以还要靠训练上限和长度监控。`:'这一组没有截断样本。把某条切到"截断"，看负向推力怎么变。'};
+$('grS').onclick=()=>{sum=!sum;drawGR()};$('grM').onclick=()=>{mask=!mask;drawGR()};
+$('grG').onclick=e=>{const x=e.target.closest('[data-i]');if(x){gs[+x.dataset.i]=(gs[+x.dataset.i]+1)%3;drawGR()}};
+drawGR();
+
+/* GRPO curves */
+{const W=460,H=170,L=36,R=12,T=10,B=24,sx=s=>L+s/25*(W-L-R),sy=v=>T+(1-v)*(H-T-B);
+const v3=[[0,.72],[5,.78],[10,.67],[15,.66],[20,.64]],e=.112;
+let g=`<line x1="${L}" y1="${H-B}" x2="${W-R}" y2="${H-B}" style="stroke:var(--line)"/>`;
+for(const v of [0,.25,.5,.75,1])g+=`<line x1="${L}" y1="${sy(v)}" x2="${W-R}" y2="${sy(v)}" style="stroke:var(--line);stroke-dasharray:2 3"/><text x="${L-6}" y="${sy(v)+4}" text-anchor="end">${v.toFixed(2)}</text>`;
+for(const s of [0,5,10,15,20,25])g+=`<text x="${sx(s)}" y="${H-8}" text-anchor="middle">${s}</text>`;
+g+=`<path d="M${sx(0)} ${sy(.59)}L${sx(19)} ${sy(.06)}" style="stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4;fill:none"/><circle cx="${sx(0)}" cy="${sy(.59)}" r="4" style="fill:var(--inv)"/><circle cx="${sx(19)}" cy="${sy(.06)}" r="4" style="fill:var(--inv)"/><text x="${sx(19)+6}" y="${sy(.06)-6}">v1 崩溃</text>`;
+g+=v3.map(([s,v])=>`<line x1="${sx(s)}" y1="${sy(Math.min(1,v+e))}" x2="${sx(s)}" y2="${sy(v-e)}" style="stroke:var(--ink);stroke-width:1"/>`).join('');
+g+=`<path d="${v3.map(([s,v],i)=>`${i?'L':'M'}${sx(s)} ${sy(v)}`).join('')}" style="stroke:var(--ink);stroke-width:2;fill:none"/>`+v3.map(([s,v])=>`<circle cx="${sx(s)}" cy="${sy(v)}" r="4.5" style="fill:var(--mint);stroke:var(--mk);stroke-width:1.5"/>`).join('')+`<text x="${sx(20)+8}" y="${sy(.64)+4}">v3</text>`;
+$('grV').innerHTML=g}
+}
+
 /* ---------- knowledge map ---------- */
 {
 const R=[['分词 / 词表','没讲','n','报告没有介绍 tokenizer 和词表大小。','#tok'],
@@ -1004,7 +1264,8 @@ const R=[['分词 / 词表','没讲','n','报告没有介绍 tokenizer 和词表
 ['评测方法','中等','','结果表很全，协议在附录，主要是 agent 类评测。',''],
 ['安全与对齐','几乎没有','n','只提到数据过滤和"safety alignment"一词。',''],
 ['微调方法（LoRA / QLoRA）','没讲','n','报告不涉及；本页另外补了一节。','#lora'],
-['RAG、agent 应用开发','没讲','n','检索增强、提示工程不在报告范围内。','']];
+['RAG、agent 应用开发','没讲','n','检索增强、提示工程不在报告范围内。',''],
+['小模型训练实战','没讲','n','报告不涉及；本页第 6 部分是我自己在 0.6B 上的实验笔记：评测截断、置信区间、SFT 掉分、GRPO 稳定性。','#p-lab']];
 $('mapB').innerHTML=R.map(([t,l,c,d,h])=>`<tr><td>${t}</td><td><span class="lv ${c}">${l}</span></td><td>${d}</td><td>${h?`<a href="${h}" style="color:inherit">${h.slice(1)}</a>`:'—'}</td></tr>`).join('');
 }
 }
